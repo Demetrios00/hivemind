@@ -1,6 +1,6 @@
 # HIVE/MIND — Roadmap de evoluções
 
-40 evoluções em 8 ondas de 5. A ordem segue duas regras: primeiro o que o time usa toda semana, depois o que depende de dados acumulados. A Onda 1 já está implementada.
+40 evoluções em 8 ondas de 5. A ordem segue duas regras: primeiro o que o time usa toda semana, depois o que depende de dados acumulados. As Ondas 1, 1.5, 2 e 3 já estão implementadas.
 
 Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou economiza trabalho) · **Esforço** (P = até 1 dia, M = 2–3 dias, G = 1 semana).
 
@@ -26,25 +26,25 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 1.5d | **Sair (logoff)** | Botão Sair no menu lateral e no topo do celular, com confirmação. | Médio | P |
 | 1.5e | **Roadmap ao vivo** | Esta página: lê o ROADMAP.md direto do servidor e se atualiza sozinha. | Médio | P |
 
-## Onda 2 — Agenda e rituais
+## Onda 2 — Agenda e rituais (implementada)
 
 | # | Evolução | O que faz | Impacto | Esforço |
 |---|---|---|---|---|
-| 6 | **Eventos com RSVP** | Criar evento (happy hour, confra, kickoff) com confirmação de presença. Substitui a coluna "Confirmou participação" da planilha. | Alto | M |
-| 7 | **Enquetes** | Post do tipo enquete com votação (anônima ou não). | Alto | P |
-| 8 | **Aniversário automático** | No dia, post automático na timeline e notificação para o time mandar scrap. | Alto | P |
-| 9 | **Daily assíncrona** | Check-in diário de 3 linhas (ontem, hoje, bloqueios), com resumo do time. | Médio | M |
-| 10 | **Mural de avisos do líder** | Comunicados com confirmação de leitura ("li e entendi"). | Médio | P |
+| 6 | **Eventos com RSVP** | Evento com Vou / Talvez / Não vou, lembretes 1 dia e 1 hora antes e lista de presença em CSV. Substitui a coluna "Confirmou participação" da planilha. | Alto | M |
+| 7 | **Enquetes** | Enquete na timeline, com voto aberto ou anônimo e prazo opcional. | Alto | P |
+| 8 | **Aniversário automático** | No dia (horário de Brasília), post automático na timeline, notificação para o time e +50 XP para o aniversariante. | Alto | P |
+| 9 | **Daily assíncrona** | Check-in diário de 3 linhas (ontem, hoje, bloqueios) com humor, sequência de dias e aviso aos admins quando há bloqueio. | Médio | M |
+| 10 | **Mural de avisos do líder** | Comunicados com "Li e entendi", quem falta ler e botão de lembrete. | Médio | P |
 
-## Onda 3 — Inteligência com IA
+## Onda 3 — Inteligência com IA (implementada)
 
 | # | Evolução | O que faz | Impacto | Esforço |
 |---|---|---|---|---|
-| 11 | **Textos da apresentação com IA** | Claude escreve a "caminhada no ano" de cada pessoa a partir da retrospectiva, posts e Valeus. Requer chave da API. | Alto | M |
-| 12 | **Resumo semanal da colmeia** | Toda segunda: o que rolou na semana, mais comentados, novos membros. | Alto | M |
-| 13 | **Busca semântica nos Arquivos** | Perguntar "qual o último relatório da RedeDor?" e achar o documento. | Médio | G |
-| 14 | **Assistente do time** | Chat que responde com base nos posts, comunidades e arquivos. | Médio | G |
-| 15 | **Moderação assistida** | Sinaliza post anônimo ofensivo antes de publicar. | Médio | M |
+| 11 | **Textos da apresentação com IA** | Botão ✨ nas Apresentações: o Claude escreve a "caminhada no ano" de cada pessoa a partir da retrospectiva, Valeus e depoimentos. Requer `ANTHROPIC_API_KEY`. | Alto | M |
+| 12 | **Resumo semanal da colmeia** | Card no topo da timeline e post automático toda segunda às 9h. Sem chave de IA, sai a versão só com números. | Alto | M |
+| 13 | **Busca inteligente nos Arquivos** | Caixa ✨ em Arquivos: perguntar "qual o último relatório da RedeDor?" e achar o documento pelo nome, pasta, data e conteúdo de arquivos de texto. | Médio | G |
+| 14 | **Abelha, assistente do time** | Chat que responde com base em perfis públicos, posts, comunidades, eventos, avisos e arquivos. Não lê DMs nem dados privados. Limite diário por pessoa. | Médio | G |
+| 15 | **Moderação assistida** | Post, comentário e pergunta anônimos com ataque pessoal, assédio ou discriminação voltam com o motivo antes de publicar. | Médio | M |
 
 ## Onda 4 — Colaboração no trabalho
 
@@ -98,8 +98,8 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 
 ---
 
-## Recomendação para amanhã
+## Próximos passos
 
-1. Peça para o time preencher **Cadastro Geral** e **Minha Retrospectiva**. Sem isso a apresentação de fim de ano sai vazia, porque o HIVE/MIND começou agora e ainda não tem histórico do ano.
-2. Gere a apresentação em **Apresentações**, revise os textos no preview e exporte o PPT.
-3. Comece a Onda 2 por **Eventos com RSVP** e **Enquetes**: a confraternização de fim de ano é o caso de uso imediato.
+1. Configure `ANTHROPIC_API_KEY` no Render para ligar a IA (passo a passo no README).
+2. Crie o evento da confraternização em **Eventos** e acompanhe as confirmações.
+3. Comece a Onda 4 por **Mapa de skills** e **Canais em grupo**: alimentam a Abelha com mais contexto e tiram conversas de grupo do WhatsApp.

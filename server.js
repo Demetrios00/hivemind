@@ -322,9 +322,10 @@ app.delete('/api/testimonials/:id', auth, (req, res) => {
   db.remove('testimonials', t.id); res.json({ ok: true });
 });
 // Perguntas anônimas (o autor não é armazenado)
-app.post('/api/users/:id/asks', auth, (req, res) => {
+app.post('/api/users/:id/asks', auth, async (req, res) => {
   const u = db.get('users', req.params.id); const text = clean(req.body.text, 500);
   if (!u || u.id === req.user.id || !text) return res.status(400).json({ error: 'Escreva a pergunta.' });
+  { const why = await moderate(text); if (why) return res.status(422).json({ error: `🛡️ Pergunta não enviada: ${why}`, moderation: true }); }
   db.save('asks', { id: id(), toId: u.id, text, answer: '', createdAt: now() });
   notify(u, { type: 'ask', text: '❓ Você recebeu uma pergunta anônima!', link: `#/perfil/${u.id}` });
   award(req.user, 'ask'); res.json({ ok: true });
@@ -340,12 +341,13 @@ app.delete('/api/asks/:id', auth, (req, res) => {
 });
 
 // ---------- Timeline ----------
+let decoratePost = v => v; let moderate = async () => null;
 function postView(p, me) {
-  return {
+  return decoratePost({
     ...p, reports: undefined, reported: (p.reports || []).includes(me.id),
     author: p.anon ? null : pub(db.get('users', p.authorId)), to: p.toId ? pub(db.get('users', p.toId)) : null, mine: !p.anon && p.authorId === me.id,
     comments: (p.comments || []).map(c => ({ ...c, authorId: c.anon ? null : c.authorId, author: c.anon ? null : pub(db.get('users', c.authorId)) }))
-  };
+  }, p, me);
 }
 app.get('/api/posts', auth, (req, res) => {
   let list = db.all('posts').filter(p => !p.hidden || req.user.admin);
@@ -359,13 +361,14 @@ app.get('/api/posts', auth, (req, res) => {
   list = list.filter(p => p.createdAt < before).sort((a, b) => (firstPage ? (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) : 0) || b.createdAt - a.createdAt).slice(0, 20);
   res.json(list.map(p => postView(p, req.user)));
 });
-app.post('/api/posts', auth, (req, res) => {
+app.post('/api/posts', auth, async (req, res) => {
   const text = clean(req.body.text, 5000); const media = (Array.isArray(req.body.media) ? req.body.media : []).slice(0, 6).filter(m => m && /^[a-f0-9]+$/.test(m.id)).map(m => ({ id: m.id, type: m.type === 'video' ? 'video' : 'image' }));
   const kind = req.body.kind === 'kudos' ? 'kudos' : 'post';
   const anon = kind === 'post' && !!req.body.anon;
   const to = kind === 'kudos' ? db.get('users', req.body.toId) : null;
   if (!text && !media.length) return res.status(400).json({ error: 'O post está vazio.' });
   if (kind === 'kudos' && (!to || to.id === req.user.id)) return res.status(400).json({ error: 'Escolha um colega para o Valeu.' });
+  if (anon && text) { const why = await moderate(text); if (why) return res.status(422).json({ error: `🛡️ Post anônimo não publicado: ${why} Ajuste o texto e tente de novo.`, moderation: true }); }
   const p = db.save('posts', { id: id(), authorId: anon ? null : req.user.id, anon, kind, toId: to ? to.id : null, text, media, reactions: {}, comments: [], reports: [], createdAt: now() });
   if (anon) { bump(req.user, 'anonPost'); checkBadges(req.user); db.save('users', req.user); }
   else award(req.user, kind === 'kudos' ? 'kudos' : 'post');
@@ -385,9 +388,10 @@ app.post('/api/posts/:id/react', auth, (req, res) => {
   if (!had) { (p.reactions[e] = p.reactions[e] || []).push(req.user.id); award(req.user, 'react'); }
   db.save('posts', p); io.emit('post:update', { id: p.id, reactions: p.reactions }); res.json({ reactions: p.reactions });
 });
-app.post('/api/posts/:id/comments', auth, (req, res) => {
+app.post('/api/posts/:id/comments', auth, async (req, res) => {
   const p = db.get('posts', req.params.id); const text = clean(req.body.text, 1500); if (!p || !text) return res.status(400).end();
   const anon = !!req.body.anon;
+  if (anon) { const why = await moderate(text); if (why) return res.status(422).json({ error: `🛡️ Comentário anônimo não publicado: ${why}`, moderation: true }); }
   const c = { id: id(), authorId: anon ? null : req.user.id, anon, text, at: now() };
   p.comments = [...(p.comments || []), c]; db.save('posts', p);
   if (!anon) award(req.user, 'comment');
@@ -591,6 +595,8 @@ io.on('connection', socket => {
 // ---------- Onda 1 (Arquivos, Cadastro, Retrospectiva, Apresentações) ----------
 require('./modules')({ app, db, auth, pub, id, clean, now, notify });
 m2 = require('./modules2')({ app, db, auth, pub, id, clean, now, notify, award });
+require('./modules3')({ app, db, auth, pub, id, clean, now, notify, award, io, postView, XP, CAP, setPostDecorator: fn => (decoratePost = fn) });
+require('./modules4')({ app, db, auth, pub, id, clean, now, notify, io, postView, setModerator: fn => (moderate = fn) });
 app.get('/vendor/pptxgen.bundle.js', (req, res) => res.sendFile(require.resolve('pptxgenjs/dist/pptxgen.bundle.js')));
 
 // ---------- Estático ----------

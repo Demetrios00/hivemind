@@ -97,10 +97,23 @@ Enquanto as chaves não existem, os botões de SSO avisam que o login ainda não
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` / `MICROSOFT_TENANT` | Login Microsoft |
 | `MAX_UPLOAD_MB` | Limite por arquivo (padrão 30) |
 | `BASE_URL` | URL pública, se o proxy não informar o host correto |
+| `ANTHROPIC_API_KEY` | Liga os recursos de IA (Abelha, resumo semanal, busca nos Arquivos, textos da apresentação, moderação). Sem ela, a IA fica desligada e o resto funciona |
+| `AI_MODEL` | Modelo Claude usado pela IA (padrão `claude-opus-5-5`) |
+| `AI_DAILY_LIMIT` | Pedidos de IA por pessoa por dia (padrão 40; admins não têm limite) |
+
+## Ligar a IA (Onda 3)
+
+1. Crie uma chave em [platform.claude.com](https://platform.claude.com) → **API Keys** (a conta precisa de créditos).
+2. No Render, abra o serviço **hivemind** → **Environment** → **Add Environment Variable**: `ANTHROPIC_API_KEY` = a chave. Salve; o Render reinicia sozinho.
+3. Pronto: a Abelha, o resumo semanal com texto da IA, a busca ✨ nos Arquivos, o botão ✨ nas Apresentações e a moderação de posts anônimos passam a funcionar.
+
+O que a IA recebe: perfis públicos, posts da timeline (anônimos sem autor), comunidades, eventos, avisos e nomes de arquivos. **Nunca** recebe DMs nem os campos privados do Cadastro. Se o modelo principal recusar um pedido por política, a própria API tenta outro modelo na mesma chamada (fallback do servidor). Se a API cair, a moderação deixa o post passar em vez de travar o time.
 
 ## Privacidade e moderação
 
 - Posts, comentários e perguntas anônimas **não gravam o autor** no banco. Nem o administrador consegue descobrir quem escreveu.
 - Três denúncias ocultam um post anônimo automaticamente.
+- Com a IA ligada, posts, comentários e perguntas anônimas passam por uma moderação antes de publicar: ataques pessoais, assédio e discriminação voltam com o motivo para a pessoa ajustar. Críticas ao trabalho continuam liberadas.
+- Enquetes anônimas guardam só um código embaralhado por voto: impede voto duplo e ninguém vê quem votou em quê.
 - A primeira conta criada vira administradora e pode apagar qualquer post.
 - Fotos e vídeos ficam no Postgres (até 30 MB por arquivo). Para times grandes ou muitos vídeos, troque por um storage de objetos (S3, Azure Blob).

@@ -4,7 +4,7 @@ services:
   - type: web
     name: hivemind
     runtime: node
-    plan: free          # "free" funciona, mas dorme após 15 min sem acesso
+    plan: free             # "starter" (US$ 7/mês) não dorme; "free" dorme após 15 min sem acesso
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
@@ -29,7 +29,9 @@ services:
         sync: false
       - key: MICROSOFT_TENANT  # "common" aceita qualquer conta; use o ID do tenant para só a empresa
         value: common
+      - key: ANTHROPIC_API_KEY # liga a IA (Abelha, resumo, busca, moderação); vazio = IA desligada
+        sync: false
 
 databases:
   - name: hivemind-db
-    plan: free
+    plan: free             # "basic-256mb" (US$ 6/mês) é permanente; "free" expira em 30 dias

@@ -133,7 +133,7 @@ const gIcon = () => `<svg width="18" height="18" viewBox="0 0 48 48"><path fill=
 
 // ---------- shell ----------
 const NAV = [
-  ['', '🏠', 'Timeline'], ['pessoas', '👥', 'Pessoas'], ['mensagens', '💬', 'Mensagens'], ['comunidades', '🏛️', 'Comunidades'],
+  ['', '🏠', 'Timeline'], ['pessoas', '👥', 'Pessoas'], ['mensagens', '💬', 'Mensagens'], ['eventos', '📅', 'Eventos'], ['avisos', '📢', 'Avisos'], ['daily', '☀️', 'Daily'], ['abelha', '🐝', 'Abelha IA'], ['comunidades', '🏛️', 'Comunidades'],
   ['jogos', '🎮', 'Sala de Jogos'], ['arquivos', '📁', 'Arquivos'], ['cadastro', '📋', 'Cadastro Geral'], ['apresentacoes', '🎞️', 'Apresentações'],
   ['ranking', '🏆', 'Ranking'], ['feedback', '💡', 'Feedback'], ['perfil', '👤', 'Meu perfil']
 ];
@@ -152,7 +152,7 @@ function renderShell() {
 }
 function renderNav() {
   const cur = location.hash.replace(/^#\/?/, '').split('/')[0];
-  $('#nav').innerHTML = NAV.map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}</a>`).join('') + `<a href="#" class="nav-out" data-act="logout" title="Sair da conta"><span class="ic">🚪</span><span class="lbl">Sair</span></a>`;
+  $('#nav').innerHTML = NAV.map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}${k === 'avisos' && S.unreadNotices ? `<span class="badge">${S.unreadNotices}</span>` : ''}</a>`).join('') + `<a href="#" class="nav-out" data-act="logout" title="Sair da conta"><span class="ic">🚪</span><span class="lbl">Sair</span></a>`;
   const m = S.me; const pct = m.next ? Math.round((m.xp - m.floor) / (m.next - m.floor) * 100) : 100;
   $('#me-mini').innerHTML = `<div class="row">${av(m, 38)}<div class="grow"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${display(m)}</div><div class="small muted">${m.handle ? '@' + esc(m.handle) + ' · ' : ''}Nv ${m.level}</div></div></div>
     <div class="xpbar" style="margin-top:10px"><b style="width:${pct}%"></b></div>
@@ -211,7 +211,7 @@ async function router() {
   const main = $('#main'); main.innerHTML = ''; window.scrollTo(0, 0);
   main.classList.toggle('wide', parts[0] === 'jogo');
   $('.shell').classList.toggle('no-rail', parts[0] === 'jogo');
-  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks, feedback: viewFeedback };
+  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks, feedback: viewFeedback, eventos: viewEvents, daily: viewDaily, avisos: viewNotices, abelha: viewAssistant };
   (V[parts[0]] || viewFeed)(main, parts.slice(1), params);
 }
 
@@ -220,6 +220,7 @@ async function viewFeed(main) {
   main.innerHTML = `
     <div class="topbar-m"><span class="wordmark">HIVE<i>/</i>MIND</span><span class="row" style="gap:4px"><button class="btn ghost" data-act="notifs">🔔</button><button class="btn ghost" data-act="logout" title="Sair">🚪</button></span></div>
     <div class="page-h"><div><div class="eyebrow">Timeline</div><h1>O que rola no time</h1></div></div>
+    <div id="feed-top" class="col" style="gap:10px;margin-bottom:12px"></div>
     <div class="stories" id="stories"></div>
     <div class="card composer">
       <div class="row" style="align-items:flex-start">${av(S.me, 42, false)}<textarea id="c-text" class="grow" placeholder="No que você está pensando, ${display(S.me)}? Use #hashtags e @menções"></textarea></div>
@@ -228,6 +229,8 @@ async function viewFeed(main) {
         <label class="btn ghost sm" title="Foto ou vídeo">📷 Mídia<input type="file" id="c-file" accept="image/*,video/*" multiple hidden></label>
         <span style="position:relative"><button class="btn ghost sm" data-act="emo" data-target="#c-text">😊 Emoticons</button></span>
         <button class="btn ghost sm" data-act="kudos">🙌 Dar um Valeu</button>
+        <button class="btn ghost sm" data-act="poll-new">📊 Enquete</button>
+        <button class="btn ghost sm" data-act="event-new">📅 Evento</button>
         <span class="toggle" id="c-anon" title="Seu nome não é gravado">🎭 Anônimo</span>
         <span class="grow"></span>
         <button class="btn pri" id="c-send">Publicar</button>
@@ -255,16 +258,16 @@ async function viewFeed(main) {
       refreshMe();
     } catch (er) { toast('⚠️ ' + esc(er.message)); }
   };
-  renderFeedTabs(); loadFeed(true);
+  renderFeedTabs(); loadFeed(true); feedTop();
   $('#more').onclick = () => loadFeed(false);
 }
 function renderFeedTabs() {
-  const t = [['all', 'Tudo'], ['following', '👣 Seguindo'], ['anon', '🎭 Anônimos'], ['kudos', '🙌 Valeus']];
+  const t = [['all', 'Tudo'], ['following', '👣 Seguindo'], ['poll', '📊 Enquetes'], ['event', '📅 Eventos'], ['anon', '🎭 Anônimos'], ['kudos', '🙌 Valeus']];
   $('#feed-tabs').innerHTML = t.map(([k, l]) => `<button class="${S.feedFilter === k && !S.tag ? 'on' : ''}" data-act="feed-filter" data-f="${k}">${l}</button>`).join('') + (S.tag ? `<button class="on" data-act="feed-filter" data-f="all">#${esc(S.tag)} ✕</button>` : '');
 }
 async function loadFeed(reset) {
   if (reset) S.posts = [];
-  const q = new URLSearchParams(); if (S.tag) q.set('tag', S.tag); if (S.feedFilter === 'anon') q.set('anon', 1); if (S.feedFilter === 'kudos') q.set('kind', 'kudos'); if (S.feedFilter === 'following') q.set('following', 1);
+  const q = new URLSearchParams(); if (S.tag) q.set('tag', S.tag); if (S.feedFilter === 'anon') q.set('anon', 1); if (['kudos', 'poll', 'event'].includes(S.feedFilter)) q.set('kind', S.feedFilter); if (S.feedFilter === 'following') q.set('following', 1);
   if (S.posts.length) q.set('before', S.posts[S.posts.length - 1].createdAt);
   const list = await api('/api/posts?' + q);
   S.posts = S.posts.concat(list);
@@ -282,18 +285,20 @@ function commentHtml(c) {
   return `<div class="comment">${c.author ? av(c.author, 30, false) : `<span class="av anon-av" style="width:30px;height:30px;font-size:14px">🎭</span>`}<div><div class="bub"><b style="font-size:13px">${c.author ? `<a href="#/perfil/${c.author.id}">${display(c.author)}</a>` : 'Anônimo'}</b><br>${fmt(c.text)}</div><div class="small muted" style="margin:2px 0 0 10px">${ago(c.at)}</div></div></div>`;
 }
 function renderPost(p) {
-  const a = p.author; const n = (p.media || []).length;
-  return `<article class="card post ${p.anon ? 'anon' : ''} ${p.kind === 'kudos' ? 'kudos' : ''}" data-post="${p.id}">
+  const a = p.author; const n = (p.media || []).length; const sys = !a && !p.anon;
+  return `<article class="card post ${p.anon ? 'anon' : ''} ${p.kind === 'kudos' ? 'kudos' : ''} ${sys ? 'sys' : ''} ${p.kind || ''}" data-post="${p.id}">
     ${p.kind === 'kudos' && p.to ? `<div class="kudos-banner">🙌 Valeu, <a href="#/perfil/${p.to.id}">${esc(p.to.name)}</a>! ${av(p.to, 28, false)}</div>` : ''}
-    <div class="hd">${a ? `<a href="#/perfil/${a.id}">${av(a, 42)}</a>` : `<span class="av anon-av" style="width:42px;height:42px;font-size:20px">🎭</span>`}
-      <div class="grow"><div class="who">${a ? `<a href="#/perfil/${a.id}">${esc(a.name)}</a> ${a.handle ? `<a class="muted small" style="font-weight:400" href="#/perfil/@${esc(a.handle)}">@${esc(a.handle)}</a>` : ''}` : 'Anônimo'}</div>
-      <div class="small muted">${a ? `Nv ${a.level} · ${esc(a.title)} · ` : 'post anônimo · '}${ago(p.createdAt)}</div></div>
+    <div class="hd">${a ? `<a href="#/perfil/${a.id}">${av(a, 42)}</a>` : `<span class="av anon-av" style="width:42px;height:42px;font-size:20px">${sys ? '🐝' : '🎭'}</span>`}
+      <div class="grow"><div class="who">${a ? `<a href="#/perfil/${a.id}">${esc(a.name)}</a> ${a.handle ? `<a class="muted small" style="font-weight:400" href="#/perfil/@${esc(a.handle)}">@${esc(a.handle)}</a>` : ''}` : sys ? 'HIVE/MIND' : 'Anônimo'}</div>
+      <div class="small muted">${a ? `Nv ${a.level} · ${esc(a.title)} · ` : sys ? 'post automático · ' : 'post anônimo · '}${ago(p.createdAt)}${p.kind === 'poll' ? ' · 📊 enquete' : p.kind === 'event' ? ' · 📅 criou um evento' : ''}</div></div>
       ${p.pinned ? '<span class="chip ac">📌 Fixado</span>' : ''}
       ${S.me.admin ? `<button class="btn ghost sm" data-act="pin" data-id="${p.id}" title="${p.pinned ? 'Desafixar' : 'Fixar no topo'}">📌</button>` : ''}
       ${p.mine || S.me.admin ? `<button class="btn ghost sm" data-act="del-post" data-id="${p.id}" title="Apagar">🗑️</button>` : ''}
       ${p.anon && !p.reported ? `<button class="btn ghost sm" data-act="report" data-id="${p.id}" title="Denunciar">🚩</button>` : ''}
     </div>
-    ${p.text ? `<div class="body">${fmt(p.text)}</div>` : ''}
+    ${p.text ? `<div class="body">${p.kind === 'poll' ? `<b>${fmt(p.text)}</b>` : fmt(p.text)}</div>` : ''}
+    ${p.kind === 'birthday' && p.to ? `<div class="bday"><a href="#/perfil/${p.to.id}">${av(p.to, 64, false)}</a><a class="btn pri sm" href="#/perfil/${p.to.id}">💌 Mandar scrap</a></div>` : ''}
+    ${typeof postExtra === 'function' ? postExtra(p) : ''}
     ${n ? `<div class="media-grid n${n}">${p.media.map(m => m.type === 'video' ? `<video src="/media/${m.id}" controls preload="metadata"></video>` : `<img src="/media/${m.id}" loading="lazy" data-act="lightbox" data-id="${m.id}">`).join('')}</div>` : ''}
     <div class="reacts"><span class="reacts-list" style="display:contents">${reactsHtml(p)}</span>
       <span class="react-pick"><button class="btn ghost sm" data-act="react-pick" data-id="${p.id}">😀 Reagir</button></span>
@@ -770,6 +775,7 @@ function connect() {
   const s = io({ withCredentials: true }); S.socket = s;
   s.on('presence', u => { const old = S.users[u.id]; S.users[u.id] = u; if (u.id === S.me.id) Object.assign(S.me, u); if (!old || old.status !== u.status || old.statusMsg !== u.statusMsg || old.listening !== u.listening) refreshRail(); });
   s.on('signin', u => { if (u.id === S.me.id) return; sndIn(); toast(`${av(u, 32)}<div><b>${display(u)}</b> acabou de entrar.<div class="small muted">${u.statusMsg ? esc(u.statusMsg) : 'Diga oi!'}</div></div>`, { link: '#/mensagens/' + u.id }); });
+  s.on('notice:new', () => { if (typeof refreshNotices === 'function') refreshNotices(); });
   s.on('notify', n => { S.me.notifs = [n, ...(S.me.notifs || [])]; toast(esc(n.text), { link: n.link, ac: ['badge', 'mission', 'kudos'].includes(n.type) }); if (n.type === 'poke') beep([[300, .08], [450, .1]]); refreshRail(); if (['badge', 'mission', 'kudos'].includes(n.type)) refreshMe(); });
   s.on('post:new', p => { if (!$('#feed') || (p.author && p.author.id === S.me.id) || S.posts.find(x => x.id === p.id) || S.tag || S.feedFilter !== 'all') return; S.posts.unshift(p); $('#feed').insertAdjacentHTML('afterbegin', renderPost(p)); const e = $('#feed .empty'); e && e.remove(); });
   s.on('post:update', d => { const p = S.posts.find(x => x.id === d.id); if (p) p.reactions = d.reactions; const el = $(`[data-post="${d.id}"] .reacts-list`); if (el) el.innerHTML = reactsHtml({ id: d.id, reactions: d.reactions }); });
@@ -803,6 +809,7 @@ async function doBoot() {
   S.users = Object.fromEntries(users.map(u => [u.id, u])); S.meta = meta;
   if (!S.socket) connect();
   const conv = await api('/api/conversations').catch(() => []); S.unreadDM = conv.reduce((s, c) => s + c.unread, 0);
+  if (typeof refreshNotices === 'function') refreshNotices();
   if (location.hash.startsWith('#/login')) location.hash = '#/';
   router(); renderRail();
 }

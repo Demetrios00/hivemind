@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const COLLECTIONS = ['users', 'posts', 'scraps', 'testimonials', 'communities', 'asks', 'messages', 'truths', 'stories', 'pokes', 'files', 'folders', 'feedback'];
+const COLLECTIONS = ['users', 'posts', 'scraps', 'testimonials', 'communities', 'asks', 'messages', 'truths', 'stories', 'pokes', 'files', 'folders', 'feedback', 'events', 'dailies', 'notices', 'aicache'];
 
 class Store {
   constructor() {
