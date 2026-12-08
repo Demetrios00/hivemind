@@ -220,8 +220,8 @@ app.post('/api/upload', auth, upload.array('files', 6), async (req, res) => {
   try { res.json(await Promise.all((req.files || []).map(storeFile))); } catch (e) { res.status(400).json({ error: e.message }); }
 });
 app.get('/media/:id', async (req, res) => {
-  const m = await db.getMedia(req.params.id); if (!m) return res.status(404).end();
-  res.set('Content-Type', m.mime); res.set('Cache-Control', 'public, max-age=31536000, immutable'); res.send(m.data);
+  const m = await db.getMedia(req.params.id); if (!m || !okMime(m.mime)) return res.status(404).end(); // arquivos do módulo Arquivos só saem por /files/:id (com login)
+  res.set('Content-Type', m.mime); res.set('X-Content-Type-Options', 'nosniff'); res.set('Cache-Control', 'public, max-age=31536000, immutable'); res.send(m.data);
 });
 
 // ---------- Perfil ----------
@@ -350,7 +350,8 @@ app.get('/api/posts', auth, (req, res) => {
   if (req.query.anon) list = list.filter(p => p.anon);
   if (req.query.kind) list = list.filter(p => p.kind === req.query.kind);
   const before = parseInt(req.query.before, 10) || Infinity;
-  list = list.filter(p => p.createdAt < before).sort((a, b) => b.createdAt - a.createdAt).slice(0, 20);
+  const firstPage = !req.query.before && !req.query.author && !req.query.tag;
+  list = list.filter(p => p.createdAt < before).sort((a, b) => (firstPage ? (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) : 0) || b.createdAt - a.createdAt).slice(0, 20);
   res.json(list.map(p => postView(p, req.user)));
 });
 app.post('/api/posts', auth, (req, res) => {
@@ -581,6 +582,10 @@ io.on('connection', socket => {
     ack && ack({ ok: true }); pushRoom(r);
   });
 });
+
+// ---------- Onda 1 (Arquivos, Cadastro, Retrospectiva, Apresentações) ----------
+require('./modules')({ app, db, auth, pub, id, clean, now, notify });
+app.get('/vendor/pptxgen.bundle.js', (req, res) => res.sendFile(require.resolve('pptxgenjs/dist/pptxgen.bundle.js')));
 
 // ---------- Estático ----------
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], setHeaders: (res, f) => { if (/\.(html|js|css)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));

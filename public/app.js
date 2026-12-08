@@ -134,7 +134,8 @@ const gIcon = () => `<svg width="18" height="18" viewBox="0 0 48 48"><path fill=
 // ---------- shell ----------
 const NAV = [
   ['', '🏠', 'Timeline'], ['pessoas', '👥', 'Pessoas'], ['mensagens', '💬', 'Mensagens'], ['comunidades', '🏛️', 'Comunidades'],
-  ['jogos', '🎮', 'Sala de Jogos'], ['ranking', '🏆', 'Ranking'], ['perfil', '👤', 'Meu perfil']
+  ['jogos', '🎮', 'Sala de Jogos'], ['arquivos', '📁', 'Arquivos'], ['cadastro', '📋', 'Cadastro Geral'], ['apresentacoes', '🎞️', 'Apresentações'],
+  ['ranking', '🏆', 'Ranking'], ['perfil', '👤', 'Meu perfil']
 ];
 function renderShell() {
   if ($('.shell')) return;
@@ -206,7 +207,7 @@ async function router() {
   const main = $('#main'); main.innerHTML = ''; window.scrollTo(0, 0);
   main.classList.toggle('wide', parts[0] === 'jogo');
   $('.shell').classList.toggle('no-rail', parts[0] === 'jogo');
-  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking };
+  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks };
   (V[parts[0]] || viewFeed)(main, parts.slice(1), params);
 }
 
@@ -283,6 +284,8 @@ function renderPost(p) {
     <div class="hd">${a ? `<a href="#/perfil/${a.id}">${av(a, 42)}</a>` : `<span class="av anon-av" style="width:42px;height:42px;font-size:20px">🎭</span>`}
       <div class="grow"><div class="who">${a ? `<a href="#/perfil/${a.id}">${esc(a.name)}</a> ${a.nickname ? `<span class="muted small" style="font-weight:400">@${esc(a.nickname)}</span>` : ''}` : 'Anônimo'}</div>
       <div class="small muted">${a ? `Nv ${a.level} · ${esc(a.title)} · ` : 'post anônimo · '}${ago(p.createdAt)}</div></div>
+      ${p.pinned ? '<span class="chip ac">📌 Fixado</span>' : ''}
+      ${S.me.admin ? `<button class="btn ghost sm" data-act="pin" data-id="${p.id}" title="${p.pinned ? 'Desafixar' : 'Fixar no topo'}">📌</button>` : ''}
       ${p.mine || S.me.admin ? `<button class="btn ghost sm" data-act="del-post" data-id="${p.id}" title="Apagar">🗑️</button>` : ''}
       ${p.anon && !p.reported ? `<button class="btn ghost sm" data-act="report" data-id="${p.id}" title="Denunciar">🚩</button>` : ''}
     </div>
@@ -693,6 +696,7 @@ const ACTIONS = {
     t.parentElement.insertAdjacentHTML('beforeend', `<div class="react-pop">${REACTS.map(e => `<button data-act="react" data-id="${t.dataset.id}" data-e="${e}">${e}</button>`).join('')}</div>`);
   },
   'focus-comment': t => $(`[data-cform="${t.dataset.id}"] input`).focus(),
+  pin: async t => { const r = await api(`/api/posts/${t.dataset.id}/pin`, { body: {} }); toast(r.pinned ? '📌 Post fixado no topo' : 'Post desafixado'); if ($('#feed')) loadFeed(true); },
   'del-post': async t => { if (!confirm('Apagar este post?')) return; await api('/api/posts/' + t.dataset.id, { method: 'DELETE' }); },
   report: async t => { if (!confirm('Denunciar este post anônimo? Com 3 denúncias ele é ocultado.')) return; await api(`/api/posts/${t.dataset.id}/report`, { body: {} }); t.remove(); toast('🚩 Denúncia registrada.'); },
   lightbox: t => lightbox({ id: t.dataset.id, type: 'image' }),

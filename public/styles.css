@@ -300,3 +300,56 @@ img,video{max-width:100%;display:block}
   .cs{grid-template-columns:1fr}.cs-team{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .velha{grid-template-columns:repeat(3,90px)}.velha button{height:90px}
 }
+
+/* ---------- Onda 1: Arquivos / Cadastro / Apresentações ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500;padding:10px;border-bottom:1px solid var(--s3);white-space:nowrap;position:sticky;top:0;background:var(--s1)}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--s2);vertical-align:middle}
+.tbl tr:hover td{background:var(--s2)}
+.tbl td.right{text-align:right;white-space:nowrap}
+.tbl.cad td{white-space:nowrap}
+.tbl.cad td.wide-cell{white-space:normal;min-width:220px;max-width:320px}
+.fname{font-weight:600;word-break:break-word}
+.fname:hover{color:var(--ac)}
+.crumbs{font-size:14px;color:var(--gr);margin-bottom:12px}
+.crumbs a:hover{color:var(--ac)}
+.folder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:14px}
+.folder{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--s2);border:1px solid var(--s3)}
+.folder:hover{border-color:var(--ac)}
+.files-card.drag{border-color:var(--ac);border-style:dashed}
+.sp{position:relative;aspect-ratio:16/9;background:var(--bg);border:1px solid var(--s3);border-radius:12px;padding:3.2% 4.6%;overflow:hidden;font-size:clamp(9px,1vw,13px)}
+.sp-x{position:absolute;top:8px;right:8px;background:var(--s2);border:1px solid var(--s3);border-radius:8px;width:28px;height:28px;z-index:2}
+.sp-n{position:absolute;bottom:8px;right:12px;font-size:11px;color:var(--mute)}
+.sp .ed{outline:none;border-radius:4px;white-space:pre-wrap}
+.sp .ed:hover{box-shadow:0 0 0 1px var(--d2)}
+.sp .ed:focus{box-shadow:0 0 0 1px var(--ac)}
+.sp-eb{font-family:var(--mono);font-size:.8em;letter-spacing:.14em;text-transform:uppercase;color:var(--gr);font-weight:700}
+.sp-h1{font-size:3.4em;font-weight:800;line-height:1.05}
+.sp-h2{font-size:2.2em;font-weight:800;margin:.2em 0 .5em}
+.sp-lead{font-size:1.25em;color:var(--mg);margin-bottom:.8em}
+.sp-txt{font-size:.95em;line-height:1.35}
+.sp-big{font-size:1.8em;font-weight:800;margin:.25em 0}
+.sp-cover{height:100%;display:flex;flex-direction:column;justify-content:center;gap:.5em}
+.sp-logo{position:absolute;top:7%;left:4.6%;width:7%;border-radius:6px}
+.sp-grid{position:absolute;right:6%;bottom:9%;grid-template-columns:repeat(4,2.2em);gap:.5em}
+.sp-grid span{width:2.2em;height:2.2em}
+.sp-split{display:grid;grid-template-columns:1.6fr 1fr;gap:1.6em}
+.sp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em}
+.sp-stats.two{grid-template-columns:1fr 1fr;gap:.5em}
+.sp-stat{background:var(--d2);padding:.8em;border-radius:4px}
+.sp-stat b{display:block;font-size:2em;color:var(--ac);line-height:1.1}
+.sp-stat span{font-size:.8em;color:var(--mg)}
+.sp-person{display:grid;grid-template-columns:22% 1fr 32%;gap:1.4em;align-items:start}
+.sp-photo{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:var(--d2)}
+.sp-ini{display:flex;align-items:center;justify-content:center;font-size:3.5em;font-weight:800}
+.sp-quote{background:var(--d2);padding:.7em .9em;border-radius:4px;font-style:italic;font-size:.9em}
+.sp-quote span{display:block;font-style:normal;color:var(--gr);font-size:.85em;margin-top:.3em}
+.sp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+.sp-cards.three{grid-template-columns:repeat(3,1fr)}
+.sp-cards.two{grid-template-columns:1fr 1fr}
+.sp-card{background:var(--d2);padding:1em;border-radius:4px;min-height:7em}
+.sp-card.hl{background:var(--ac);color:#0C0C0C}
+.sp-card.hl .sp-eb{color:#0C0C0C}
+.sp-mimg{width:100%;height:7em;object-fit:cover;border-radius:4px;margin-bottom:.6em}
+.mini-chart{display:flex;align-items:flex-end;gap:3px;height:5em;margin-top:.4em}
+.mini-chart i{flex:1;background:var(--ac);border-radius:2px 2px 0 0;min-height:2px}
