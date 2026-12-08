@@ -16,6 +16,16 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 4 | **Apresentações → PPTX** | Monta uma retrospectiva com capa, números do time, 1 slide por pessoa, prêmios, momentos e depoimentos. Usa dados do site, permite editar os textos no preview e exporta PPT no padrão AI/R. | Alto | G |
 | 5 | **Gestão de admins + posts fixados** | Admin promove outros admins pelo Cadastro e fixa avisos no topo da timeline. | Médio | P |
 
+## Onda 1.5 — Identidade e voz do time (implementada)
+
+| # | Evolução | O que faz | Impacto | Esforço |
+|---|---|---|---|---|
+| 1.5a | **@ único por perfil** | Cada conta tem um @ exclusivo (ex.: @estevao), checado em tempo real. Vale para busca, menções e link direto `#/perfil/@handle`. Contas antigas recebem um @ automático. | Alto | P |
+| 1.5b | **Seguir e seguidores** | Botão Seguir no perfil e em Pessoas, contadores e listas de quem você segue e de quem te segue, aba "Seguindo" na timeline. | Alto | P |
+| 1.5c | **Feedback do sistema** | Módulo para sugerir ideias, melhorias e bugs, com votos, comentários e status (novo → em análise → aprovado → em desenvolvimento → implementado). Admin responde e o autor é avisado. | Alto | M |
+| 1.5d | **Sair (logoff)** | Botão Sair no menu lateral e no topo do celular, com confirmação. | Médio | P |
+| 1.5e | **Roadmap ao vivo** | Esta página: lê o ROADMAP.md direto do servidor e se atualiza sozinha. | Médio | P |
+
 ## Onda 2 — Agenda e rituais
 
 | # | Evolução | O que faz | Impacto | Esforço |

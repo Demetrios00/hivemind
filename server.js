@@ -31,7 +31,7 @@ const clean = (s, max = 2000) => String(s == null ? '' : s).slice(0, max).trim()
 
 // ---------- Gamificação ----------
 const XP = { post: 10, comment: 3, react: 1, scrap: 5, testimonial: 15, ask: 3, answer: 5, poke: 1, fan: 2, kudos: 8, story: 5, dm: 1, game_play: 5, game_win: 20, truth: 8, vote: 2, community: 10, topic: 5, daily: 10, nudge: 1, quem: 0 };
-const CAP = { post: 6, comment: 20, react: 30, scrap: 10, ask: 10, poke: 10, fan: 10, kudos: 5, story: 5, dm: 30, game_play: 10, game_win: 6, vote: 20, topic: 6, nudge: 5, quem: 3, truth: 3, testimonial: 5, answer: 10, community: 2 };
+const CAP = { post: 6, comment: 20, react: 30, scrap: 10, ask: 10, poke: 10, fan: 10, kudos: 5, story: 5, dm: 30, game_play: 10, game_win: 6, vote: 20, topic: 6, nudge: 5, quem: 3, truth: 3, testimonial: 5, answer: 10, community: 2, feedback: 3 };
 const LEVELS = [
   [0, 'Conexão Discada'], [60, 'Novato no Chat'], [160, 'Scrapeiro'], [320, 'Rei do Status'], [520, 'Cutucador Oficial'],
   [800, 'Dono da Comunidade'], [1150, 'Lenda do Mural'], [1600, 'Mestre do Buzz'], [2200, 'Ícone da Rede'], [3000, 'Hive Legend']
@@ -118,7 +118,7 @@ function pub(u) {
     squad: u.squad || '', role: u.role || '', bio: u.bio || '', birthday: u.birthday || '', city: u.city || '',
     status: online ? (u.status || 'online') : 'offline', statusMsg: u.statusMsg || '', listening: u.listening || '',
     song: u.song || '', funFacts: u.funFacts || [], xp: u.xp || 0, ...lv, badges: u.badges || [],
-    fansCount: (u.fans || []).length, lastSeen: u.lastSeen || u.createdAt, admin: !!u.admin, createdAt: u.createdAt
+    fansCount: (u.fans || []).length, handle: u.handle || '', followingCount: (u.following || []).length, lastSeen: u.lastSeen || u.createdAt, admin: !!u.admin, createdAt: u.createdAt
   };
 }
 function broadcastPresence(u) { io.emit('presence', pub(u)); }
@@ -139,13 +139,15 @@ function auth(req, res, next) {
 }
 const domainOk = email => !ALLOWED.length || ALLOWED.includes(String(email).split('@')[1]?.toLowerCase());
 function findByEmail(email) { email = String(email).toLowerCase(); return db.all('users').find(u => u.email === email); }
+let m2 = null;
 function createUser({ email, name, nickname, passHash = null, provider = 'local', avatarUrl = null }) {
   const first = db.all('users').length === 0;
   return db.save('users', {
     id: id(), email: String(email).toLowerCase(), passHash, provider, name: clean(name, 80) || email.split('@')[0],
     nickname: clean(nickname, 40), avatar: null, avatarUrl, bio: '', squad: '', role: '', status: 'online', statusMsg: '',
     listening: '', xp: 0, badges: [], fans: [], ratings: {}, visitors: [], stats: {}, notifs: [], admin: first,
-    createdAt: now(), lastSeen: now(), onboarded: false
+    createdAt: now(), lastSeen: now(), onboarded: false, following: [],
+    handle: m2 ? m2.suggestHandle({ email, name, nickname }) : undefined
   });
 }
 
@@ -269,7 +271,9 @@ app.get('/api/users/:id', auth, (req, res) => {
   res.json({
     user: pub(u), scraps, testimonials, asks, communities, fans, isFan: (u.fans || []).includes(me.id),
     ratings: { count: ratings.length, trust: avg('trust'), cool: avg('cool'), partner: avg('partner') }, myRating: (u.ratings || {})[me.id] || null,
-    visits: (u.visitors || []).length
+    visits: (u.visitors || []).length,
+    isFollowing: (me.following || []).includes(u.id), followsMe: (u.following || []).includes(me.id),
+    followers: db.all('users').filter(x => (x.following || []).includes(u.id)).length, followingCount: (u.following || []).length
   });
 });
 app.post('/api/users/:id/fan', auth, (req, res) => {
@@ -349,6 +353,7 @@ app.get('/api/posts', auth, (req, res) => {
   if (req.query.author) list = list.filter(p => !p.anon && p.authorId === req.query.author);
   if (req.query.anon) list = list.filter(p => p.anon);
   if (req.query.kind) list = list.filter(p => p.kind === req.query.kind);
+  if (req.query.following) { const f = new Set([...(req.user.following || []), req.user.id]); list = list.filter(p => !p.anon && f.has(p.authorId)); }
   const before = parseInt(req.query.before, 10) || Infinity;
   const firstPage = !req.query.before && !req.query.author && !req.query.tag;
   list = list.filter(p => p.createdAt < before).sort((a, b) => (firstPage ? (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) : 0) || b.createdAt - a.createdAt).slice(0, 20);
@@ -368,7 +373,7 @@ app.post('/api/posts', auth, (req, res) => {
   // menções @apelido
   (text.match(/@([\wÀ-ú.]+)/g) || []).forEach(m => {
     const nick = m.slice(1).toLowerCase();
-    const u = db.all('users').find(x => (x.nickname || '').toLowerCase() === nick);
+    const u = db.all('users').find(x => x.handle === nick) || db.all('users').find(x => (x.nickname || '').toLowerCase() === nick);
     if (u && u.id !== req.user.id) notify(u, { type: 'mention', text: `📣 ${anon ? 'Alguém (anônimo)' : req.user.name} mencionou você num post`, link: '#/' });
   });
   const v = postView(p, req.user); io.emit('post:new', { ...v, mine: false }); res.json(v);
@@ -585,6 +590,7 @@ io.on('connection', socket => {
 
 // ---------- Onda 1 (Arquivos, Cadastro, Retrospectiva, Apresentações) ----------
 require('./modules')({ app, db, auth, pub, id, clean, now, notify });
+m2 = require('./modules2')({ app, db, auth, pub, id, clean, now, notify, award });
 app.get('/vendor/pptxgen.bundle.js', (req, res) => res.sendFile(require.resolve('pptxgenjs/dist/pptxgen.bundle.js')));
 
 // ---------- Estático ----------
@@ -592,4 +598,4 @@ app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], s
 app.get('/healthz', (req, res) => res.send('ok'));
 app.use((err, req, res, next) => { if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: `Arquivo acima de ${MAX_UPLOAD / 1048576}MB.` }); console.error(err); res.status(500).json({ error: 'Erro interno.' }); });
 
-db.init().then(() => server.listen(PORT, () => console.log(`Hive/Mind rodando em http://localhost:${PORT}`)));
+db.init().then(() => { m2.migrate(); }).then(() => server.listen(PORT, () => console.log(`Hive/Mind rodando em http://localhost:${PORT}`)));

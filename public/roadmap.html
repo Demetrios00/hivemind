@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap — HIVE/MIND</title>
+<meta name="theme-color" content="#0C0C0C">
+<link rel="icon" href="/img/logo-air-everymind.png">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ac:#FF9900;--bg:#0C0C0C;--s1:#141414;--s2:#1C1C1C;--s3:#262626;--d2:#383838;--mg:#BDBDBD;--mute:#8F8F8F;--tx:#F2F2F2;--f:Arial,Helvetica,sans-serif;--mono:'Roboto Mono',Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--f);line-height:1.45}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1160px;margin:0 auto;padding:28px 24px 80px}
+.top{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.brand img{height:30px}
+.wm{font-family:var(--mono);font-weight:700;letter-spacing:.08em}
+.wm i{color:var(--ac);font-style:normal}
+.live{font-family:var(--mono);font-size:12px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--ac);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,153,0,.6)}70%{box-shadow:0 0 0 8px rgba(255,153,0,0)}100%{box-shadow:0 0 0 0 rgba(255,153,0,0)}}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;margin:36px 0 28px;align-items:end}
+h1{font-size:44px;line-height:1.05;margin:8px 0 12px}
+.intro{color:var(--mg);max-width:620px}
+.grid-motif{display:grid;grid-template-columns:repeat(4,22px);gap:6px;margin-bottom:18px}
+.grid-motif span{width:22px;height:22px;background:var(--d2)}
+.grid-motif span.o{background:var(--ac)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:30px}
+.stat.hl{background:var(--ac);border-color:var(--ac);color:#0C0C0C}
+.stat span{font-size:12px;color:var(--mute)}
+.stat.hl span{color:#0C0C0C}
+.bar{height:8px;background:var(--s3);border-radius:99px;overflow:hidden;margin-top:12px}
+.bar b{display:block;height:100%;background:var(--ac);transition:width .6s}
+.waves{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--s3)}
+.wv{flex:0 0 auto;border:1px solid var(--s3);background:var(--s1);border-radius:12px;padding:8px 12px;text-align:left;min-width:120px}
+.wv small{display:block;font-family:var(--mono);font-size:10px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+.wv.done{border-color:var(--d2)}
+.wv.done small{color:var(--ac)}
+.wv.on{border-color:var(--ac)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 22px}
+.filters input{flex:1;min-width:220px;background:var(--s2);border:1px solid var(--s3);border-radius:10px;padding:10px 12px;color:var(--tx);font:inherit;outline:none}
+.filters input:focus{border-color:var(--ac)}
+.chip{font-family:var(--mono);font-size:12px;padding:6px 11px;border-radius:99px;background:var(--s2);border:1px solid var(--s3);color:var(--mg)}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#0C0C0C;font-weight:700}
+.sep{width:1px;height:22px;background:var(--s3)}
+section.wave{margin:0 0 34px;scroll-margin-top:90px}
+.wh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.wh h2{margin:0;font-size:24px}
+.tag{font-family:var(--mono);font-size:11px;padding:3px 9px;border-radius:99px;background:var(--s3);color:var(--mg)}
+.tag.done{background:var(--ac);color:#0C0C0C;font-weight:700}
+.tag.doing{border:1px solid var(--ac);color:var(--ac);background:transparent}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.item{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,transform .15s}
+.item:hover{border-color:var(--mute);transform:translateY(-1px)}
+.item.done{border-color:var(--d2)}
+.item .n{font-family:var(--mono);font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+.item.done .n{color:var(--ac)}
+.item h3{margin:0;font-size:16px}
+.item p{margin:0;color:var(--mg);font-size:13px;display:none}
+.item.open p{display:block}
+.item .meta{display:flex;gap:6px;margin-top:auto}
+.lvl{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;background:var(--s3);color:var(--mg)}
+.lvl.alto{background:var(--d2);color:var(--tx)}
+code{font-family:var(--mono);font-size:12px;background:var(--s3);padding:1px 5px;border-radius:5px}
+.fb{background:var(--s1);border:1px solid var(--s3);border-radius:16px;padding:18px;margin-bottom:34px}
+.fb-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--s3)}
+.fb-row:first-of-type{border-top:none}
+.fb-row .v{font-family:var(--mono);font-weight:700;color:var(--ac);min-width:40px}
+.rec{background:var(--s1);border:1px solid var(--s3);border-radius:16px;padding:18px}
+.rec ol{margin:8px 0 0;padding-left:20px;color:var(--mg)}
+.rec li{margin:6px 0}
+.rec b{color:var(--tx)}
+.empty{color:var(--mute);padding:30px;text-align:center}
+.flash{animation:flash 1.6s}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--ac)}100%{box-shadow:0 0 0 0 transparent}}
+.gate{max-width:420px;margin:18vh auto;text-align:center}
+.btn{display:inline-block;margin-top:14px;background:var(--ac);color:#0C0C0C;font-weight:700;padding:10px 18px;border-radius:10px;text-decoration:none}
+footer{margin-top:40px;font-family:var(--mono);font-size:11px;color:var(--mute)}
+@media (max-width:820px){.hero{grid-template-columns:1fr}h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="empty">Carregando roadmap…</div></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const plain = s => String(s).replace(/\*\*|`/g, '');
+const F = { q: '', status: '', impact: '', effort: '' };
+const open = new Set();
+let model = null, lastMd = null, lastAt = 0, fromFeedback = [];
+
+// Lê o markdown: "## Onda N — Título (implementada|em andamento)" + tabela | # | Evolução | O que faz | Impacto | Esforço |
+function parse(md) {
+  const lines = md.split(/\r?\n/); const out = { title: '', intro: [], waves: [], extras: [] };
+  let cur = null, extra = null;
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (l.startsWith('# ')) { out.title = l.slice(2); continue; }
+    const h = l.match(/^##\s+(.*)$/);
+    if (h) {
+      const t = h[1]; const w = t.match(/^(Onda\s+[\d.]+)\s*[—-]\s*(.*?)\s*(?:\((.+?)\))?$/i);
+      if (w) { const st = (w[3] || '').toLowerCase(); cur = { key: w[1], name: w[2], status: /implementad|conclu/.test(st) ? 'done' : /andamento|desenvolv/.test(st) ? 'doing' : 'todo', items: [] }; out.waves.push(cur); extra = null; }
+      else { extra = { title: t, lines: [] }; out.extras.push(extra); cur = null; }
+      continue;
+    }
+    if (cur && l.startsWith('|')) {
+      const c = l.split('|').slice(1, -1).map(x => x.trim());
+      if (c.length >= 5 && !/^-+$/.test(c[0]) && c[0] !== '#') cur.items.push({ n: c[0], title: plain(c[1]), desc: c[2], impact: c[3], effort: c[4], status: cur.status, wave: cur.key });
+      continue;
+    }
+    if (extra && l && l !== '---') { extra.lines.push(l); continue; }
+    if (!cur && !extra && l && l !== '---') out.intro.push(l);
+  }
+  return out;
+}
+
+function stats(m) {
+  const all = m.waves.flatMap(w => w.items);
+  const done = all.filter(i => i.status === 'done').length;
+  const next = m.waves.find(w => w.status !== 'done');
+  return { total: all.length, done, pct: all.length ? Math.round(done / all.length * 100) : 0, next };
+}
+
+function match(i) {
+  const q = F.q.toLowerCase();
+  return (!F.status || i.status === F.status) && (!F.impact || i.impact.toLowerCase() === F.impact) && (!F.effort || i.effort.toUpperCase() === F.effort)
+    && (!q || (i.title + ' ' + plain(i.desc) + ' ' + i.wave).toLowerCase().includes(q));
+}
+
+const ST = { done: 'Implementada', doing: 'Em andamento', todo: 'Planejada' };
+const EF = { P: 'até 1 dia', M: '2–3 dias', G: '1 semana' };
+
+function render(changed) {
+  const m = model; const s = stats(m);
+  const chips = (key, opts) => opts.map(([v, l]) => `<button class="chip ${F[key] === v ? 'on' : ''}" data-f="${key}" data-v="${v}">${l}</button>`).join('');
+  const waves = m.waves.map(w => ({ ...w, shown: w.items.filter(match) })).filter(w => w.shown.length);
+  $('#root').innerHTML = `
+    <div class="top"><a class="brand" href="/#/"><img src="/img/logo-air-everymind.png" alt="AI/R Everymind"><span class="wm">HIVE<i>/</i>MIND</span></a>
+      <div class="live"><span class="dot"></span><span id="ago">ao vivo · lido do ROADMAP.md</span></div></div>
+    <div class="hero">
+      <div><div class="grid-motif">${Array.from({ length: 8 }, (_, i) => `<span class="${i === 5 ? 'o' : ''}"></span>`).join('')}</div>
+        <div class="eyebrow">Roadmap de evoluções</div><h1>${inline(m.title.replace(/^HIVE\/MIND\s*[—-]\s*/i, '') || 'Roadmap')}</h1>
+        <div class="intro">${m.intro.map(p => `<p>${inline(p)}</p>`).join('')}</div></div>
+      <div><div class="stats"><div class="stat hl"><b>${s.pct}%</b><span>concluído</span></div><div class="stat"><b>${s.done}/${s.total}</b><span>evoluções entregues</span></div><div class="stat"><b>${s.next ? esc(s.next.key.replace('Onda ', '')) : '✓'}</b><span>${s.next ? 'próxima onda' : 'tudo entregue'}</span></div></div>
+        <div class="bar"><b style="width:${s.pct}%"></b></div></div>
+    </div>
+    <nav class="waves">${m.waves.map(w => `<button class="wv ${w.status}" data-go="${esc(w.key)}"><small>${esc(w.key)} · ${ST[w.status]}</small>${esc(w.name)}</button>`).join('')}</nav>
+    <div class="filters"><input id="q" placeholder="Buscar evolução…" value="${esc(F.q)}">
+      ${chips('status', [['done', 'Implementadas'], ['doing', 'Em andamento'], ['todo', 'Planejadas']])}<span class="sep"></span>
+      ${chips('impact', [['alto', 'Impacto alto'], ['médio', 'Médio'], ['baixo', 'Baixo']])}<span class="sep"></span>
+      ${chips('effort', [['P', 'Esforço P'], ['M', 'M'], ['G', 'G']])}</div>
+    ${waves.map(w => `<section class="wave" id="w-${esc(w.key).replace(/\W/g, '')}"><div class="wh"><span class="eyebrow">${esc(w.key)}</span><h2>${esc(w.name)}</h2><span class="tag ${w.status}">${ST[w.status]}</span><span class="tag">${w.items.length} itens</span></div>
+      <div class="items">${w.shown.map(i => { const id = w.key + '#' + i.n; return `<button class="item ${i.status} ${open.has(id) ? 'open' : ''}" data-open="${esc(id)}"><div class="n"><span>#${esc(i.n)}</span><span>${i.status === 'done' ? '✓ entregue' : open.has(id) ? '−' : '+'}</span></div><h3>${esc(i.title)}</h3><p>${inline(i.desc)}</p><div class="meta"><span class="lvl ${i.impact.toLowerCase()}">Impacto ${esc(i.impact)}</span><span class="lvl" title="${EF[i.effort] || ''}">Esforço ${esc(i.effort)}</span></div></button>`; }).join('')}</div></section>`).join('') || '<div class="empty">Nenhuma evolução com esses filtros.</div>'}
+    ${fromFeedback.length ? `<div class="fb"><div class="eyebrow">Vindo do módulo Feedback</div><h2 style="margin:6px 0 10px">Ideias do time aprovadas</h2>${fromFeedback.map(f => `<div class="fb-row"><span class="v">▲${f.votes}</span><div style="flex:1"><b>${esc(f.title)}</b>${f.note ? `<div style="color:var(--mute);font-size:13px">${esc(f.note)}</div>` : ''}</div><span class="tag ${f.status === 'implementado' ? 'done' : 'doing'}">${esc(f.statusLabel)}</span></div>`).join('')}</div>` : ''}
+    ${m.extras.map(x => `<div class="rec"><div class="eyebrow">Nota</div><h2 style="margin:6px 0 4px">${inline(x.title)}</h2>${x.lines.some(l => /^\d+\./.test(l)) ? `<ol>${x.lines.filter(l => /^\d+\./.test(l)).map(l => `<li>${inline(l.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol>` : x.lines.map(l => `<p>${inline(l)}</p>`).join('')}</div>`).join('')}
+    <footer>Esta página lê o ROADMAP.md do servidor e confere mudanças a cada 20 segundos. Para atualizar, edite o arquivo no GitHub: o Render publica e a página muda sozinha.</footer>`;
+  const q = $('#q'); q.oninput = () => { F.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  document.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => { F[b.dataset.f] = F[b.dataset.f] === b.dataset.v ? '' : b.dataset.v; render(); }));
+  document.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => { const k = b.dataset.open; open.has(k) ? open.delete(k) : open.add(k); render(); }));
+  document.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => { const el = document.getElementById('w-' + b.dataset.go.replace(/\W/g, '')); el && el.scrollIntoView({ behavior: 'smooth' }); }));
+  if (changed) document.querySelectorAll('.stat, .wv').forEach(e => e.classList.add('flash'));
+  tick();
+}
+
+function tick() { const el = $('#ago'); if (!el || !lastAt) return; const s = Math.round((Date.now() - lastAt) / 1000); el.textContent = `ao vivo · conferido há ${s < 5 ? 'instantes' : s + 's'}`; }
+
+async function load() {
+  try {
+    const r = await fetch('/api/roadmap', { credentials: 'same-origin', cache: 'no-store' });
+    if (r.status === 401) { $('#root').innerHTML = `<div class="gate"><img src="/img/logo-air-everymind.png" style="height:34px"><h2>Roadmap do HIVE/MIND</h2><p style="color:var(--mute)">Entre na sua conta para ver o roadmap.</p><a class="btn" href="/#/login">Entrar</a></div>`; return; }
+    const d = await r.json(); lastAt = Date.now();
+    const fbKey = JSON.stringify(d.fromFeedback);
+    if (d.md !== lastMd || fbKey !== JSON.stringify(fromFeedback)) { const changed = lastMd !== null; lastMd = d.md; fromFeedback = d.fromFeedback || []; model = parse(d.md); render(changed); }
+    else tick();
+  } catch { const el = $('#ago'); if (el) el.textContent = 'sem conexão · tentando de novo'; }
+}
+load(); setInterval(load, 20000); setInterval(tick, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

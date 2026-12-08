@@ -135,7 +135,7 @@ const gIcon = () => `<svg width="18" height="18" viewBox="0 0 48 48"><path fill=
 const NAV = [
   ['', '🏠', 'Timeline'], ['pessoas', '👥', 'Pessoas'], ['mensagens', '💬', 'Mensagens'], ['comunidades', '🏛️', 'Comunidades'],
   ['jogos', '🎮', 'Sala de Jogos'], ['arquivos', '📁', 'Arquivos'], ['cadastro', '📋', 'Cadastro Geral'], ['apresentacoes', '🎞️', 'Apresentações'],
-  ['ranking', '🏆', 'Ranking'], ['perfil', '👤', 'Meu perfil']
+  ['ranking', '🏆', 'Ranking'], ['feedback', '💡', 'Feedback'], ['perfil', '👤', 'Meu perfil']
 ];
 function renderShell() {
   if ($('.shell')) return;
@@ -152,12 +152,12 @@ function renderShell() {
 }
 function renderNav() {
   const cur = location.hash.replace(/^#\/?/, '').split('/')[0];
-  $('#nav').innerHTML = NAV.map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}</a>`).join('') + `<a href="#" class="nav-out" data-act="logout" title="Sair da conta"><span class="ic">🚪</span><span class="lbl">Sair</span></a>`;
   const m = S.me; const pct = m.next ? Math.round((m.xp - m.floor) / (m.next - m.floor) * 100) : 100;
-  $('#me-mini').innerHTML = `<div class="row">${av(m, 38)}<div class="grow"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${display(m)}</div><div class="small muted">Nv ${m.level} · ${esc(m.title)}</div></div></div>
+  $('#me-mini').innerHTML = `<div class="row">${av(m, 38)}<div class="grow"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${display(m)}</div><div class="small muted">${m.handle ? '@' + esc(m.handle) + ' · ' : ''}Nv ${m.level}</div></div></div>
     <div class="xpbar" style="margin-top:10px"><b style="width:${pct}%"></b></div>
     <div class="row small muted" style="justify-content:space-between;margin-top:4px"><span class="mono">${m.xp} XP</span><span class="mono">${m.next ? m.next + ' XP' : 'MAX'}</span></div>
-    <div class="row" style="margin-top:8px;justify-content:space-between"><span class="chip">🔥 ${m.streak} dia${m.streak === 1 ? '' : 's'}</span><button class="btn ghost sm" data-act="logout">Sair</button></div>`;
+    <div class="row" style="margin-top:8px;justify-content:space-between"><span class="chip">🔥 ${m.streak} dia${m.streak === 1 ? '' : 's'}</span></div>`;
 }
 function renderRail() {
   const m = S.me; const users = Object.values(S.users).filter(u => u.id !== m.id);
@@ -203,22 +203,26 @@ async function router() {
   if (!S.me) return boot();
   if (S.room && parts[0] !== 'jogo') { S.socket.emit('game:leave', { id: S.room }); S.room = null; }
   if (S.me && !S.me.onboarded && parts[0] !== 'editar') { location.hash = '#/editar'; return; }
+  if (parts[0] === 'perfil' && parts[1] && parts[1].startsWith('@')) {
+    try { const r = await api('/api/users/by-handle/' + encodeURIComponent(parts[1].slice(1))); location.replace('#/perfil/' + r.id); } catch { toast('⚠️ Ninguém com esse @.'); location.hash = '#/pessoas'; }
+    return;
+  }
   renderShell(); renderNav();
   const main = $('#main'); main.innerHTML = ''; window.scrollTo(0, 0);
   main.classList.toggle('wide', parts[0] === 'jogo');
   $('.shell').classList.toggle('no-rail', parts[0] === 'jogo');
-  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks };
+  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks, feedback: viewFeedback };
   (V[parts[0]] || viewFeed)(main, parts.slice(1), params);
 }
 
 // ---------- Timeline ----------
 async function viewFeed(main) {
   main.innerHTML = `
-    <div class="topbar-m"><span class="wordmark">HIVE<i>/</i>MIND</span><button class="btn ghost" data-act="notifs">🔔</button></div>
+    <div class="topbar-m"><span class="wordmark">HIVE<i>/</i>MIND</span><span class="row" style="gap:4px"><button class="btn ghost" data-act="notifs">🔔</button><button class="btn ghost" data-act="logout" title="Sair">🚪</button></span></div>
     <div class="page-h"><div><div class="eyebrow">Timeline</div><h1>O que rola no time</h1></div></div>
     <div class="stories" id="stories"></div>
     <div class="card composer">
-      <div class="row" style="align-items:flex-start">${av(S.me, 42, false)}<textarea id="c-text" class="grow" placeholder="No que você está pensando, ${display(S.me)}? Use #hashtags e @apelidos"></textarea></div>
+      <div class="row" style="align-items:flex-start">${av(S.me, 42, false)}<textarea id="c-text" class="grow" placeholder="No que você está pensando, ${display(S.me)}? Use #hashtags e @menções"></textarea></div>
       <div class="previews" id="c-prev"></div>
       <div class="tools">
         <label class="btn ghost sm" title="Foto ou vídeo">📷 Mídia<input type="file" id="c-file" accept="image/*,video/*" multiple hidden></label>
@@ -255,12 +259,12 @@ async function viewFeed(main) {
   $('#more').onclick = () => loadFeed(false);
 }
 function renderFeedTabs() {
-  const t = [['all', 'Tudo'], ['anon', '🎭 Anônimos'], ['kudos', '🙌 Valeus']];
+  const t = [['all', 'Tudo'], ['following', '👣 Seguindo'], ['anon', '🎭 Anônimos'], ['kudos', '🙌 Valeus']];
   $('#feed-tabs').innerHTML = t.map(([k, l]) => `<button class="${S.feedFilter === k && !S.tag ? 'on' : ''}" data-act="feed-filter" data-f="${k}">${l}</button>`).join('') + (S.tag ? `<button class="on" data-act="feed-filter" data-f="all">#${esc(S.tag)} ✕</button>` : '');
 }
 async function loadFeed(reset) {
   if (reset) S.posts = [];
-  const q = new URLSearchParams(); if (S.tag) q.set('tag', S.tag); if (S.feedFilter === 'anon') q.set('anon', 1); if (S.feedFilter === 'kudos') q.set('kind', 'kudos');
+  const q = new URLSearchParams(); if (S.tag) q.set('tag', S.tag); if (S.feedFilter === 'anon') q.set('anon', 1); if (S.feedFilter === 'kudos') q.set('kind', 'kudos'); if (S.feedFilter === 'following') q.set('following', 1);
   if (S.posts.length) q.set('before', S.posts[S.posts.length - 1].createdAt);
   const list = await api('/api/posts?' + q);
   S.posts = S.posts.concat(list);
@@ -282,7 +286,7 @@ function renderPost(p) {
   return `<article class="card post ${p.anon ? 'anon' : ''} ${p.kind === 'kudos' ? 'kudos' : ''}" data-post="${p.id}">
     ${p.kind === 'kudos' && p.to ? `<div class="kudos-banner">🙌 Valeu, <a href="#/perfil/${p.to.id}">${esc(p.to.name)}</a>! ${av(p.to, 28, false)}</div>` : ''}
     <div class="hd">${a ? `<a href="#/perfil/${a.id}">${av(a, 42)}</a>` : `<span class="av anon-av" style="width:42px;height:42px;font-size:20px">🎭</span>`}
-      <div class="grow"><div class="who">${a ? `<a href="#/perfil/${a.id}">${esc(a.name)}</a> ${a.nickname ? `<span class="muted small" style="font-weight:400">@${esc(a.nickname)}</span>` : ''}` : 'Anônimo'}</div>
+      <div class="grow"><div class="who">${a ? `<a href="#/perfil/${a.id}">${esc(a.name)}</a> ${a.handle ? `<a class="muted small" style="font-weight:400" href="#/perfil/@${esc(a.handle)}">@${esc(a.handle)}</a>` : ''}` : 'Anônimo'}</div>
       <div class="small muted">${a ? `Nv ${a.level} · ${esc(a.title)} · ` : 'post anônimo · '}${ago(p.createdAt)}</div></div>
       ${p.pinned ? '<span class="chip ac">📌 Fixado</span>' : ''}
       ${S.me.admin ? `<button class="btn ghost sm" data-act="pin" data-id="${p.id}" title="${p.pinned ? 'Desafixar' : 'Fixar no topo'}">📌</button>` : ''}
@@ -364,8 +368,9 @@ async function viewProfile(main, [uid]) {
       ${avSrc(u) ? `<img class="pic" src="${esc(avSrc(u))}">` : `<div class="pic">${esc(initials(u))}</div>`}
       ${isMe ? `<a class="btn" href="#/editar" style="justify-content:center">✏️ Editar perfil</a>` : `
         <button class="btn pri" data-act="open-dm" data-id="${u.id}" style="justify-content:center">💬 Mandar mensagem</button>
+        <button class="btn ${d.isFollowing ? '' : 'pri'}" data-act="follow" data-id="${u.id}" style="justify-content:center">${d.isFollowing ? '✓ Seguindo' : (d.followsMe ? '👣 Seguir de volta' : '👣 Seguir')}</button>
         <div class="row"><button class="btn grow" data-act="fan" data-id="${u.id}" style="justify-content:center">${d.isFan ? '★ Você é fã' : '☆ Virar fã'}</button><button class="btn" data-act="poke" data-id="${u.id}" title="Cutucar">👉</button><button class="btn" data-act="kudos" data-id="${u.id}" title="Dar Valeu">🙌</button></div>`}
-      <div class="card"><div class="stat-row"><div class="stat"><b>${u.fansCount}</b><span>Fãs</span></div><div class="stat"><b>${d.visits}</b><span>Visitas</span></div><div class="stat"><b>${u.xp}</b><span>XP</span></div></div></div>
+      <div class="card"><div class="stat-row"><button class="stat linkish" data-act="follows" data-id="${u.id}" data-tab="followers"><b id="fw-count">${d.followers}</b><span>Seguidores</span></button><button class="stat linkish" data-act="follows" data-id="${u.id}" data-tab="following"><b>${d.followingCount}</b><span>Seguindo</span></button></div><div class="stat-row" style="margin-top:10px"><div class="stat"><b>${u.fansCount}</b><span>Fãs</span></div><div class="stat"><b>${d.visits}</b><span>Visitas</span></div><div class="stat"><b>${u.xp}</b><span>XP</span></div></div></div>
       <div class="card rating"><h3 style="margin:0">Avaliações ${d.ratings.count ? `<span class="muted small">(${d.ratings.count})</span>` : ''}</h3>
         <div class="r"><span>Confiável</span>${rIcons('trust', d.ratings.trust, '🛡️')}</div>
         <div class="r"><span>Gente boa</span>${rIcons('cool', d.ratings.cool, '😎')}</div>
@@ -380,6 +385,7 @@ async function viewProfile(main, [uid]) {
       <div class="card">
         <div class="eyebrow">Nv ${u.level} · ${esc(u.title)}</div>
         <h2>${esc(u.name)} ${u.nickname ? `<span class="muted" style="font-weight:400;font-size:18px">“${esc(u.nickname)}”</span>` : ''}</h2>
+        ${u.handle ? `<div class="handle-line">@${esc(u.handle)}${!isMe && d.followsMe ? ' <span class="chip">segue você</span>' : ''}</div>` : ''}
         <div class="row small muted wrap"><span class="row" style="gap:6px"><i class="dot ${u.status === 'invisible' ? 'offline' : u.status}" style="position:static;display:inline-block;width:9px;height:9px;border-radius:50%;border:none"></i>${STATUS[u.status] || 'Offline'}</span>${u.squad ? `<span>· ${esc(u.squad)}</span>` : ''}${u.role ? `<span>· ${esc(u.role)}</span>` : ''}${u.city ? `<span>· 📍 ${esc(u.city)}</span>` : ''}${u.birthday ? `<span>· 🎂 ${u.birthday.slice(3)}/${u.birthday.slice(0, 2)}</span>` : ''}</div>
         ${u.statusMsg ? `<div class="msn-status" style="margin-top:8px">“${esc(u.statusMsg)}”</div>` : ''}
         ${u.listening ? `<div class="listening" style="margin-top:4px">🎵 Ouvindo agora: ${esc(u.listening)}</div>` : ''}
@@ -436,6 +442,7 @@ function viewEdit(main) {
     <form id="edit-f" class="card col" style="gap:14px">
       <div class="row" style="gap:16px"><div id="ed-av">${av(m, 96, false)}</div><div class="col" style="gap:6px"><label class="btn">📷 Enviar foto<input type="file" id="ed-file" accept="image/*" hidden></label><span class="small muted">PNG, JPG, GIF ou WEBP</span></div></div>
       <div class="row wrap" style="align-items:flex-start"><label class="grow col" style="gap:4px"><span class="eyebrow">Nome</span><input name="name" value="${esc(m.name)}" required></label><label class="grow col" style="gap:4px"><span class="eyebrow">Apelido</span><input name="nickname" value="${esc(m.nickname)}" placeholder="Como te chamam"></label></div>
+      <label class="col" style="gap:4px"><span class="eyebrow">Seu @ (identidade única na plataforma)</span><div class="handle-in"><span>@</span><input name="handle" id="ed-handle" value="${esc(m.handle || '')}" maxlength="20" autocomplete="off" placeholder="seu.apelido"></div><span class="small muted" id="ed-handle-msg">3 a 20 caracteres: letras minúsculas, números, ponto ou _.</span></label>
       <div class="row wrap" style="align-items:flex-start"><label class="grow col" style="gap:4px"><span class="eyebrow">Squad / Time</span><input name="squad" value="${esc(m.squad)}" placeholder="Ex.: CRM, Data, Growth"></label><label class="grow col" style="gap:4px"><span class="eyebrow">Cargo</span><input name="role" value="${esc(m.role)}"></label></div>
       <div class="row wrap" style="align-items:flex-start"><label class="grow col" style="gap:4px"><span class="eyebrow">Cidade</span><input name="city" value="${esc(m.city)}"></label><label class="grow col" style="gap:4px"><span class="eyebrow">Aniversário (dd/mm)</span><input name="bday" value="${bd}" placeholder="25/12" maxlength="5"></label></div>
       <label class="col" style="gap:4px"><span class="eyebrow">Quem sou eu</span><textarea name="bio" maxlength="400" placeholder="Conte um pouco sobre você…">${esc(m.bio)}</textarea></label>
@@ -447,8 +454,16 @@ function viewEdit(main) {
     const fd = new FormData(); fd.append('file', e.target.files[0]);
     try { S.me = await api('/api/me/avatar', { body: fd }); $('#ed-av').innerHTML = av(S.me, 96, false); renderNav(); } catch (er) { toast('⚠️ ' + esc(er.message)); }
   };
+  let hOk = true, hT;
+  $('#ed-handle').oninput = e => {
+    const el = e.target; el.value = el.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); clearTimeout(hT);
+    const msg = $('#ed-handle-msg');
+    if (el.value === (m.handle || '')) { hOk = true; msg.textContent = 'Esse é o seu @ atual.'; msg.style.color = ''; return; }
+    hT = setTimeout(async () => { const r = await api('/api/handle/check?h=' + encodeURIComponent(el.value)); hOk = r.ok; msg.innerHTML = r.ok ? '✅ Disponível' : `⚠️ ${esc(r.error)} Sugestão: <a href="#" id="ed-sug">@${esc(r.suggestion)}</a>`; msg.style.color = r.ok ? '#7fd17f' : 'var(--ac)'; const sg = $('#ed-sug'); if (sg) sg.onclick = ev => { ev.preventDefault(); el.value = r.suggestion; el.oninput({ target: el }); }; }, 300);
+  };
   $('#edit-f').onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    if (f.handle !== (m.handle || '')) { if (!hOk) return toast('⚠️ Escolha um @ disponível.'); try { await api('/api/me/handle', { method: 'PUT', body: { handle: f.handle } }); } catch (er) { return toast('⚠️ ' + esc(er.message)); } }
     const [dd, mm] = (f.bday || '').split('/');
     const body = { name: f.name, nickname: f.nickname, squad: f.squad, role: f.role, city: f.city, bio: f.bio, song: f.song, funFacts: [f.ff0, f.ff1, f.ff2], birthday: dd && mm ? `${mm.padStart(2, '0')}-${dd.padStart(2, '0')}` : '', onboarded: true };
     try { S.me = await api('/api/me', { method: 'PUT', body }); toast('✅ Perfil salvo!'); location.hash = first ? '#/' : '#/perfil/' + S.me.id; } catch (er) { toast('⚠️ ' + esc(er.message)); }
@@ -459,16 +474,16 @@ function viewEdit(main) {
 function viewPeople(main) {
   const squads = [...new Set(Object.values(S.users).map(u => u.squad).filter(Boolean))].sort();
   main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Diretório</div><h1>Pessoas do time</h1></div><span class="chip">${Object.keys(S.users).length} na colmeia</span></div>
-    <div class="row" style="margin-bottom:14px"><input id="pp-q" placeholder="Buscar por nome, apelido, squad, cargo…" class="grow"><select id="pp-sq" style="width:auto"><option value="">Todos os squads</option>${squads.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
+    <div class="row" style="margin-bottom:14px"><input id="pp-q" placeholder="Buscar por @, nome, apelido, squad, cargo…" class="grow"><select id="pp-sq" style="width:auto"><option value="">Todos os squads</option>${squads.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
     <div class="people" id="pp-list"></div>`;
   const draw = () => {
     const q = $('#pp-q').value.toLowerCase(); const sq = $('#pp-sq').value;
-    const list = Object.values(S.users).filter(u => (!sq || u.squad === sq) && [u.name, u.nickname, u.squad, u.role, u.bio].join(' ').toLowerCase().includes(q))
+    const list = Object.values(S.users).filter(u => (!sq || u.squad === sq) && [u.name, u.nickname, '@' + (u.handle || ''), u.squad, u.role, u.bio].join(' ').toLowerCase().includes(q.trim()))
       .sort((a, b) => (a.status === 'offline') - (b.status === 'offline') || a.name.localeCompare(b.name));
-    $('#pp-list').innerHTML = list.map(u => `<div class="card person"><a href="#/perfil/${u.id}">${av(u, 72)}</a><div><a href="#/perfil/${u.id}" class="nm">${esc(u.name)}</a>${u.nickname ? `<div class="small muted">“${esc(u.nickname)}”</div>` : ''}</div>
+    $('#pp-list').innerHTML = list.map(u => `<div class="card person"><a href="#/perfil/${u.id}">${av(u, 72)}</a><div><a href="#/perfil/${u.id}" class="nm">${esc(u.name)}</a>${u.handle ? `<div class="small" style="color:var(--ac)">@${esc(u.handle)}</div>` : ''}${u.nickname ? `<div class="small muted">“${esc(u.nickname)}”</div>` : ''}</div>
       <div class="small muted">${[u.squad, u.role].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</div>${u.statusMsg ? `<div class="small msn-status">${esc(u.statusMsg)}</div>` : ''}
       <div class="row"><span class="chip">Nv ${u.level}</span><span class="chip">⭐ ${u.fansCount}</span></div>
-      ${u.id !== S.me.id ? `<div class="row"><button class="btn sm" data-act="open-dm" data-id="${u.id}">💬 DM</button><button class="btn sm" data-act="poke" data-id="${u.id}">👉 Cutucar</button></div>` : '<span class="chip ac">Você</span>'}</div>`).join('') || '<div class="empty">Ninguém encontrado.</div>';
+      ${u.id !== S.me.id ? `<div class="row"><button class="btn sm ${(S.me.following || []).includes(u.id) ? '' : 'pri'}" data-act="follow" data-id="${u.id}">${(S.me.following || []).includes(u.id) ? '✓ Seguindo' : '👣 Seguir'}</button><button class="btn sm" data-act="open-dm" data-id="${u.id}">💬 DM</button><button class="btn sm" data-act="poke" data-id="${u.id}">👉 Cutucar</button></div>` : '<span class="chip ac">Você</span>'}</div>`).join('') || '<div class="empty">Ninguém encontrado.</div>';
   };
   $('#pp-q').oninput = draw; $('#pp-sq').onchange = draw; draw();
 }
@@ -669,13 +684,27 @@ function notifsModal() {
 
 // ---------- ações (delegação) ----------
 const ACTIONS = {
-  logout: async () => { await api('/api/auth/logout', { body: {} }); location.hash = '#/login'; },
+  logout: async () => { if (!confirm('Sair da sua conta?')) return; await api('/api/auth/logout', { body: {} }).catch(() => {}); if (S.socket) { S.socket.disconnect(); S.socket = null; } S.me = null; location.hash = '#/login'; },
   notifs: notifsModal,
   'open-dm': t => openDM(t.dataset.id),
-  'dm-new': () => { const us = Object.values(S.users).filter(u => u.id !== S.me.id).sort((a, b) => a.name.localeCompare(b.name)); modal(`<h2>Nova conversa</h2><input id="nd-q" placeholder="Buscar…"><div id="nd-l" class="contacts" style="margin-top:8px;max-height:50vh;overflow:auto"></div>`, (m, close) => { const draw = () => { const q = $('#nd-q', m).value.toLowerCase(); $('#nd-l', m).innerHTML = us.filter(u => (u.name + u.nickname).toLowerCase().includes(q)).map(u => `<div class="contact" data-id="${u.id}">${av(u, 32)}<span class="nm">${esc(u.name)}</span></div>`).join(''); $$('.contact', m).forEach(c => (c.onclick = () => { close(); openDM(c.dataset.id); })); }; $('#nd-q', m).oninput = draw; draw(); }); },
+  'dm-new': () => { const us = Object.values(S.users).filter(u => u.id !== S.me.id).sort((a, b) => a.name.localeCompare(b.name)); modal(`<h2>Nova conversa</h2><input id="nd-q" placeholder="Buscar…"><div id="nd-l" class="contacts" style="margin-top:8px;max-height:50vh;overflow:auto"></div>`, (m, close) => { const draw = () => { const q = $('#nd-q', m).value.toLowerCase(); $('#nd-l', m).innerHTML = us.filter(u => (u.name + u.nickname + ' @' + (u.handle || '')).toLowerCase().includes(q)).map(u => `<div class="contact" data-id="${u.id}">${av(u, 32)}<span class="nm">${esc(u.name)}</span></div>`).join(''); $$('.contact', m).forEach(c => (c.onclick = () => { close(); openDM(c.dataset.id); })); }; $('#nd-q', m).oninput = draw; draw(); }); },
   'dm-back': () => { location.hash = '#/mensagens'; },
   nudge: t => { S.socket.emit('dm:nudge', { to: t.dataset.id }); $('#dm-msgs') && $('#dm-msgs').insertAdjacentHTML('beforeend', msgHtml({ nudge: true, fromId: S.me.id, at: Date.now() })); scrollDM(); },
   poke: async t => { await api(`/api/users/${t.dataset.id}/poke`, { body: {} }); toast('👉 Cutucada enviada!'); refreshMe(); },
+  follow: async t => {
+    const r = await api(`/api/users/${t.dataset.id}/follow`, { body: {} });
+    S.me.following = r.following ? [...(S.me.following || []), t.dataset.id] : (S.me.following || []).filter(x => x !== t.dataset.id);
+    t.classList.toggle('pri', !r.following); t.textContent = r.following ? '✓ Seguindo' : '👣 Seguir';
+    const c = $('#fw-count'); if (c && $('#main').dataset.profile === t.dataset.id) c.textContent = r.followers;
+    toast(r.following ? '👣 Agora você segue essa pessoa' : 'Você deixou de seguir');
+  },
+  follows: async t => {
+    const d = await api(`/api/users/${t.dataset.id}/follows`); let tab = t.dataset.tab;
+    modal(`<div class="tabs" id="fl-tabs"><button data-t="followers">Seguidores (${d.followers.length})</button><button data-t="following">Seguindo (${d.following.length})</button></div><div id="fl-l" class="contacts" style="max-height:55vh;overflow:auto;margin-top:8px"></div>`, (m, close) => {
+      const draw = () => { $$('#fl-tabs button', m).forEach(b => b.classList.toggle('on', b.dataset.t === tab)); const l = d[tab]; $('#fl-l', m).innerHTML = l.map(u => `<a class="contact" href="#/perfil/${u.id}">${av(u, 34)}<div class="grow"><div class="nm">${esc(u.name)}</div><div class="small muted">${u.handle ? '@' + esc(u.handle) : ''}</div></div></a>`).join('') || `<div class="empty">${tab === 'followers' ? 'Ninguém segue ainda.' : 'Não segue ninguém ainda.'}</div>`; $$('#fl-l a', m).forEach(a => (a.onclick = () => close())); };
+      $$('#fl-tabs button', m).forEach(b => (b.onclick = () => { tab = b.dataset.t; draw(); })); draw();
+    });
+  },
   fan: async t => { const r = await api(`/api/users/${t.dataset.id}/fan`, { body: {} }); t.textContent = r.isFan ? '★ Você é fã' : '☆ Virar fã'; refreshMe(); },
   rate: async t => {
     const uid = $('#main').dataset.profile; const cur = {};
