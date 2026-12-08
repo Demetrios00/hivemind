@@ -4,7 +4,7 @@ services:
   - type: web
     name: hivemind
     runtime: node
-    plan: starter          # "free" funciona, mas dorme após 15 min sem acesso
+    plan: free          # "free" funciona, mas dorme após 15 min sem acesso
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /healthz
@@ -32,4 +32,4 @@ services:
 
 databases:
   - name: hivemind-db
-    plan: basic-256mb
+    plan: free
