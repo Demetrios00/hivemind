@@ -6,7 +6,9 @@ GAMES.push(
 );
 const G_META = Object.fromEntries(GAMES.map(g => [g.k, g]));
 G_META.codigo = G_META.codigo || { ic: '🕵️', n: 'Código Secreto' }; G_META.velha = G_META.velha || { ic: '⭕', n: 'Jogo da Velha' };
-const TABLE_GAMES = ['truco', 'ultima', 'tabuleiro'];
+GAMES.push({ k: 'stop', ic: '✋', n: 'Stop', d: 'Sorteia uma letra e todo mundo corre para preencher as categorias (nome, animal, cor…). Quem completar tudo grita STOP. Depois o time vota nas respostas: única vale 10, repetida 5.', p: '2 a 10 jogadores · tempo real' });
+G_META.stop = GAMES[GAMES.length - 1];
+const TABLE_GAMES = ['truco', 'ultima', 'tabuleiro', 'stop'];
 
 drawRooms = function (list) {
   const el = $('#rooms'); if (!el) return;
@@ -25,7 +27,7 @@ drawRoom = function () {
   const r = S.roomState; const main = $('#main');
   if (!r || !main || !TABLE_GAMES.includes(r.kind)) return _drawRoom();
   const keep = main.scrollTop;
-  ({ truco: drawTruco, ultima: drawUltima, tabuleiro: drawTab })[r.kind](main, r);
+  ({ truco: drawTruco, ultima: drawUltima, tabuleiro: drawTab, stop: drawStop })[r.kind](main, r);
   main.scrollTop = keep;
 };
 
@@ -175,3 +177,80 @@ function drawTab(main, r) {
   }
 }
 ACTIONS['tb-ans'] = t => { $$('[data-act="tb-ans"]').forEach(x => (x.disabled = true)); act({ type: 'answer', index: +t.dataset.i }); };
+
+// ---------- Stop ----------
+let stTimer = null, stSendT = null;
+const stNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const stOk = (t, L) => { const n = stNorm(t); return !!n && n[0] === L.toLowerCase(); };
+function stClock(deadline) {
+  clearInterval(stTimer); if (!deadline) return;
+  const tick = () => { const el = $('#st-clock'); if (!el) return clearInterval(stTimer); const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); el.textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('hot', s <= 15); };
+  tick(); stTimer = setInterval(tick, 500);
+}
+const stInputs = () => $$('#st-form input').map(i => i.value);
+const stSend = () => { clearTimeout(stSendT); stSendT = null; act({ type: 'answers', list: stInputs() }); };
+function drawStop(main, r) {
+  const st = r.st; const me = mySeat(r); const isHost = r.hostId === S.me.id;
+  if (r.phase !== 'play') {
+    clearInterval(stTimer);
+    const cfg = r.cfg; const final = st && st.phase === 'final';
+    main.innerHTML = lobby(r, `De 2 a 10 pessoas. ${cfg.rounds} rodada${cfg.rounds > 1 ? 's' : ''}, ${cfg.cats.length} categorias.`);
+    const extra = `${final ? `<div class="card"><h3>Placar final</h3>${stRanking(r)}</div>` : ''}
+      <div class="card"><h3>Regras da sala</h3>${isHost ? '<div class="small muted">Você criou a sala: escolha as categorias (3 a 12) e o número de rodadas.</div>' : '<div class="small muted">Quem criou a sala escolhe as categorias.</div>'}
+        <div class="st-cats">${r.catsAll.map((c, i) => `<button class="st-cat ${cfg.cats.includes(i) ? 'on' : ''}" ${isHost ? `data-act="st-cat" data-i="${i}"` : 'disabled'}>${esc(c)}</button>`).join('')}</div>
+        <label class="row small" style="margin-top:10px;gap:8px">Rodadas <select id="st-rounds" style="width:auto" ${isHost ? '' : 'disabled'}>${[1, 2, 3, 4, 5, 6, 7, 8, 10].map(n => `<option ${n === cfg.rounds ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
+    $('.g-lobby', main).insertAdjacentHTML('beforeend', extra);
+    const sel = $('#st-rounds'); if (sel && isHost) sel.onchange = () => act({ type: 'config', cats: cfg.cats, rounds: +sel.value });
+    return;
+  }
+  const head = tableHead(r, `<span class="chip">Rodada ${st.round}/${st.rounds}</span>`);
+  const players = r.seats.map((s, i) => `<span class="st-pl ${st.ready && st.ready[s.id] ? 'ready' : ''}"><span class="g-tok sm t${i}">${esc(s.name[0])}</span>${esc(s.name)}${st.phase === 'answer' ? ` <b class="mono">${st.filled[s.id]}/${st.cats.length}</b>` : st.phase === 'review' && st.ready[s.id] ? ' ✓' : ''}</span>`).join('');
+  if (st.phase === 'answer' || st.phase === 'stopping') {
+    const key = st.round + st.letter; const form = $('#st-form');
+    if (form && form.dataset.key === key) { // não redesenha os campos para não perder o que a pessoa está digitando
+      $('#st-players').innerHTML = players;
+      if (st.phase === 'stopping') { $('#st-status').innerHTML = `✋ <b>STOP${st.stoppedBy ? ' de ' + esc(st.stoppedBy) : ''}!</b> Enviando respostas…`; $$('#st-form input').forEach(i => (i.disabled = true)); $('#st-stop') && ($('#st-stop').disabled = true); if (stSendT !== 'sent') { stSend(); stSendT = 'sent'; } }
+      stClock(st.deadline); return;
+    }
+    const mine = (st.answers[S.me.id] || []);
+    main.innerHTML = `${head}
+      <div class="st-top"><div class="st-letter" aria-label="Letra da rodada">${st.letter}</div><div class="grow"><div class="eyebrow">Letra da rodada</div><div id="st-status" class="small muted">${st.phase === 'stopping' ? '✋ STOP! Enviando respostas…' : 'Preencha tudo começando com a letra e grite STOP.'}</div></div><span class="st-clock mono" id="st-clock"></span></div>
+      <div class="st-players" id="st-players">${players}</div>
+      ${me >= 0 ? `<form id="st-form" data-key="${key}" class="st-form" autocomplete="off">${st.cats.map((c, i) => `<label class="st-field"><span>${esc(c)}</span><input data-i="${i}" maxlength="40" value="${esc(mine[i] || '')}" placeholder="${st.letter}…" ${st.phase !== 'answer' ? 'disabled' : ''} autocapitalize="words"></label>`).join('')}
+        <button class="btn pri st-stop" id="st-stop" type="submit" disabled>✋ STOP!</button></form>` : '<div class="card empty">Você está assistindo esta rodada.</div>'}
+      ${logBox(r)}`;
+    stSendT = null;
+    const f = $('#st-form');
+    if (f) {
+      const upd = () => { const v = stInputs(); $('#st-stop').disabled = !v.every(x => stOk(x, st.letter)); $$('#st-form input').forEach(i => i.classList.toggle('bad', !!i.value.trim() && !stOk(i.value, st.letter))); };
+      f.oninput = () => { upd(); clearTimeout(stSendT); stSendT = setTimeout(stSend, 400); };
+      f.onsubmit = e => { e.preventDefault(); act({ type: 'stop', list: stInputs() }); };
+      f.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const n = $(`#st-form input[data-i="${+e.target.dataset.i + 1}"]`); n ? n.focus() : $('#st-stop').disabled || f.requestSubmit(); } };
+      upd(); const first = $$('#st-form input').find(i => !i.value); first && innerWidth > 820 && first.focus();
+    }
+    stClock(st.deadline); return;
+  }
+  if (st.phase === 'review') {
+    main.innerHTML = `${head}
+      <div class="st-top"><div class="st-letter">${st.letter}</div><div class="grow"><div class="eyebrow">Hora de conferir</div><div class="small muted">Toque em 👎 nas respostas que não valem. Se mais da metade votar contra, a resposta é anulada.</div></div><span class="st-clock mono" id="st-clock"></span></div>
+      <div class="st-players">${players}</div>
+      <div class="st-review">${st.cats.map((c, ci) => `<div class="card"><h3>${esc(c)}</h3>${r.seats.map((s, i) => { const a = (st.answers[s.id] || [])[ci] || ''; const v = (st.votes[s.id + '|' + ci] || []); const okL = st.valid[s.id][ci]; const mineVote = v.includes(S.me.id); const killed = okL && v.length * 2 > r.seats.length - 1;
+        return `<div class="st-ans ${!okL || killed ? 'bad' : ''}"><span class="g-tok sm t${i}">${esc(s.name[0])}</span><span class="grow">${a ? esc(a) : '<i class="muted">em branco</i>'}${a && !okL ? ' <span class="chip">letra errada</span>' : ''}</span>${okL && s.id !== S.me.id && me >= 0 ? `<button class="btn sm ${mineVote ? 'pri' : 'ghost'}" data-act="st-vote" data-t="${s.id}" data-c="${ci}" title="Não vale">👎 ${v.length || ''}</button>` : v.length ? `<span class="small muted">👎 ${v.length}</span>` : ''}</div>`; }).join('')}</div>`).join('')}</div>
+      ${me >= 0 ? `<div class="row g-actions"><button class="btn ${st.ready[S.me.id] ? '' : 'pri'}" data-act="g-do" data-a="ready">${st.ready[S.me.id] ? '↩ Ainda não terminei' : '✅ Terminei de conferir'}</button></div>` : ''}
+      ${logBox(r)}`;
+    stClock(st.deadline); return;
+  }
+  clearInterval(stTimer);
+  main.innerHTML = `${head}
+    <div class="g-status g-win">Rodada ${st.round} · letra ${st.letter}</div>
+    <div class="card st-table-wrap"><table class="tbl st-table"><thead><tr><th>Jogador</th>${st.cats.map(c => `<th>${esc(c)}</th>`).join('')}<th>Rodada</th><th>Total</th></tr></thead><tbody>
+      ${r.seats.map(s => { const p = st.roundPts[s.id]; return `<tr><td><b>${esc(s.name)}</b></td>${st.cats.map((c, ci) => `<td class="pts p${p[ci]}">${esc((st.answers[s.id] || [])[ci] || '—')}<small>${p[ci]}</small></td>`).join('')}<td class="mono">${p.reduce((a, b) => a + b, 0)}</td><td class="mono"><b>${st.total[s.id] || 0}</b></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="card"><h3>Placar</h3>${stRanking(r)}</div>
+    ${me >= 0 ? `<div class="row g-actions"><button class="btn pri" data-act="g-do" data-a="next">▶ Próxima rodada</button></div>` : ''}
+    ${logBox(r)}`;
+}
+function stRanking(r) {
+  const st = r.st; return r.seats.map((s, i) => ({ s, i, t: st.total[s.id] || 0 })).sort((a, b) => b.t - a.t).map((x, k) => `<div class="row small" style="margin-top:6px"><b class="mono">${k + 1}º</b><span class="g-tok sm t${x.i}">${esc(x.s.name[0])}</span><span class="grow">${esc(x.s.name)}</span><b class="mono">${x.t}</b></div>`).join('');
+}
+ACTIONS['st-vote'] = t => act({ type: 'vote', target: t.dataset.t, ci: +t.dataset.c });
+ACTIONS['st-cat'] = t => { const r = S.roomState; const i = +t.dataset.i; const cats = r.cfg.cats.includes(i) ? r.cfg.cats.filter(x => x !== i) : [...r.cfg.cats, i]; act({ type: 'config', cats, rounds: r.cfg.rounds }); };

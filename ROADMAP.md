@@ -1,6 +1,6 @@
 # Xêg'AI — Roadmap de evoluções
 
-40 evoluções em 8 ondas de 5. A ordem segue duas regras: primeiro o que o time usa toda semana, depois o que depende de dados acumulados. As Ondas 1, 1.5, 2, 3 e 3.5 já estão implementadas. A plataforma passou a se chamar **Xêg'AI** (antes HIVE/MIND).
+40 evoluções em 8 ondas de 5. A ordem segue duas regras: primeiro o que o time usa toda semana, depois o que depende de dados acumulados. As Ondas 1, 1.5, 2, 3, 3.5 e 3.6 já estão implementadas. A plataforma passou a se chamar **Xêg'AI** (antes HIVE/MIND).
 
 Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou economiza trabalho) · **Esforço** (P = até 1 dia, M = 2–3 dias, G = 1 semana).
 
@@ -58,6 +58,15 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 3.5f | **Responsivo em qualquer tela** | Celular de qualquer tamanho (a partir de 320px), tablet, notebook, monitor e TV. No celular: barra no topo, menu em gaveta e abas embaixo. No tablet: menu só com ícones. Na TV: letras e jogos maiores. | Alto | M |
 | 3.5g | **Apagar comentário** | Lixeira discreta em cada comentário para quem escreveu (inclusive anônimo, sem revelar quem é), para o dono do post e para quem recebeu o Valeu ou o post de aniversário. Admins também podem apagar. | Médio | P |
 
+## Onda 3.6 — The Office e Stop (implementada)
+
+| # | Evolução | O que faz | Impacto | Esforço |
+|---|---|---|---|---|
+| 3.6a | **The Office** | Escritório virtual em tempo real: cada pessoa vira um bonequinho com a própria foto e anda pelo andar (setas, W A S D ou toque). Tem 4 salas de reunião, salas de COO, Head, TI e RH, 4 baias para reuniões rápidas, bancadas com cadeiras dos dois lados e divisória de vidro, cozinha, espaço gourmet com máquinas de café, banheiros e recepção. | Alto | G |
+| 3.6b | **Ações no escritório** | Sentar na mesa ou na sala de reunião, tomar cafezinho ou água, esquentar a marmita, jogar pebolim, ir ao banheiro. O status aparece para todo mundo ("☕ cafezinho · Espaço gourmet"). Balões de fala, lista de quem está no escritório e botão "Ir até" um colega. | Alto | M |
+| 3.6c | **Lousas compartilhadas** | 8 lousas (uma por sala de reunião, 3 na divisória central das mesas e o Mural do café). Desenho em tempo real com cores, borracha, desfazer e apagar tudo; o desenho fica salvo. | Médio | M |
+| 3.6d | **Stop** | Letra sorteada, categorias escolhidas por quem cria a sala (16 opções), botão STOP para quem completar tudo, votação para anular respostas e placar (única 10, repetida 5). De 2 a 10 pessoas, até 10 rodadas. | Alto | M |
+
 ## Onda 4 — Colaboração no trabalho
 
 | # | Evolução | O que faz | Impacto | Esforço |
@@ -84,7 +93,6 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 |---|---|---|---|---|
 | 26 | **Desenha aí** | Desenho e adivinhação em tempo real. | Alto | G |
 | 27 | **Quiz do time** | Admin cria perguntas sobre a empresa e o time; ranking ao vivo. | Alto | M |
-| 28 | **Stop / Adedonha** | Clássico em tempo real. | Médio | M |
 | 29 | **Bolão** | Palpites (Copa, Fórmula 1, Brasileirão) com ranking. | Alto | M |
 | 30 | **Torneios** | Chaveamento semanal de Código Secreto e Jogo da Velha. | Médio | M |
 
@@ -114,6 +122,6 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 
 1. Configure `ANTHROPIC_API_KEY` no Render para ligar a IA (passo a passo no README).
 2. Crie o evento da confraternização em **Eventos** e acompanhe as confirmações.
-3. **The Office**: mundo aberto com o escritório da Everymind, em que cada pessoa tem um bonequinho que anda, senta na mesa e vai ao café. Aguardando a planta do escritório.
+3. Ajustar o **The Office** à planta real (nomes das salas e posição das áreas ficam no início de `public/office.js`).
 4. Chame o time para estrear o **Truco** e o **Tabuleir'AI** no Jog'AI.
 5. Comece a Onda 4 por **Mapa de skills** e **Canais em grupo**, que tiram conversas de grupo do WhatsApp.

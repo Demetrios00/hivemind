@@ -134,7 +134,7 @@ const gIcon = () => `<svg width="18" height="18" viewBox="0 0 48 48"><path fill=
 // ---------- shell ----------
 // Módulos ocultos (rotas continuam existindo): daily, abelha, apresentacoes
 const NAV = [
-  ['', '🏠', "Post'AI"], ['pessoas', '👥', "Bisbilhot'AI"], ['mensagens', '💬', "Cham'AI"], ['eventos', '📅', "Confirm'AI"], ['avisos', '📢', "Avis'AI"], ['comunidades', '🏛️', "Col'AI"],
+  ['', '🏠', "Post'AI"], ['pessoas', '👥', "Bisbilhot'AI"], ['mensagens', '💬', "Cham'AI"], ['office', '🏢', 'The Office'], ['eventos', '📅', "Confirm'AI"], ['avisos', '📢', "Avis'AI"], ['comunidades', '🏛️', "Col'AI"],
   ['jogos', '🎮', "Jog'AI"], ['arquivos', '📁', "Arquiv'AI"], ['cadastro', '📋', "Cadastr'AI"],
   ['ranking', '🏆', "Disput'AI"], ['feedback', '💡', "Me Cont'AI"], ['perfil', '👤', "Fuxik'AI"]
 ];
@@ -160,7 +160,7 @@ function renderNav() {
   $('.shell') && $('.shell').classList.remove('nav-open');
   const MT = ['', 'pessoas', 'mensagens', 'jogos', 'perfil'];
   $('#mtabs').innerHTML = NAV.filter(([k]) => MT.includes(k)).map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}" title="${l}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}</a>`).join('');
-  $('#nav').innerHTML = NAV.map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}" title="${l}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}${k === 'avisos' && S.unreadNotices ? `<span class="badge">${S.unreadNotices}</span>` : ''}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([k, ic, l]) => `<a href="#/${k}${k === 'perfil' ? '/' + S.me.id : ''}" class="${cur === k ? 'on' : ''}" title="${l}"><span class="ic">${ic}</span><span class="lbl">${l}</span>${k === 'mensagens' && S.unreadDM ? `<span class="badge">${S.unreadDM}</span>` : ''}${k === 'avisos' && S.unreadNotices ? `<span class="badge">${S.unreadNotices}</span>` : ''}${k === 'office' && S.officeCount ? `<span class="badge" title="pessoas no escritório">${S.officeCount}</span>` : ''}</a>`).join('');
   const m = S.me; const pct = m.next ? Math.round((m.xp - m.floor) / (m.next - m.floor) * 100) : 100;
   $('#me-mini').innerHTML = `<div class="row">${av(m, 38)}<div class="grow"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${display(m)}</div><div class="small muted">${m.handle ? '@' + esc(m.handle) + ' · ' : ''}Nv ${m.level}</div></div><button class="btn ghost off-btn" data-act="logout" title="Sair da conta" aria-label="Sair da conta">${offIcon()}</button></div>
     <div class="xpbar" style="margin-top:10px"><b style="width:${pct}%"></b></div>
@@ -217,9 +217,10 @@ async function router() {
   }
   renderShell(); renderNav();
   const main = $('#main'); main.innerHTML = ''; window.scrollTo(0, 0);
-  main.classList.toggle('wide', parts[0] === 'jogo');
-  $('.shell').classList.toggle('no-rail', parts[0] === 'jogo');
-  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks, feedback: viewFeedback, eventos: viewEvents, daily: viewDaily, avisos: viewNotices, abelha: viewAssistant };
+  main.classList.toggle('wide', ['jogo', 'office'].includes(parts[0]));
+  main.classList.toggle('office-main', parts[0] === 'office');
+  $('.shell').classList.toggle('no-rail', ['jogo', 'office'].includes(parts[0]));
+  const V = { '': viewFeed, perfil: viewProfile, editar: viewEdit, pessoas: viewPeople, mensagens: viewDM, comunidades: viewCommunities, comunidade: viewCommunity, jogos: viewGames, jogo: viewRoom, ranking: viewRanking, arquivos: viewFiles, cadastro: viewCadastro, apresentacoes: viewDecks, feedback: viewFeedback, eventos: viewEvents, daily: viewDaily, avisos: viewNotices, abelha: viewAssistant, office: viewOffice };
   (V[parts[0]] || viewFeed)(main, parts.slice(1), params);
 }
 
@@ -813,6 +814,8 @@ function connect() {
     else toast(`📳 <b>${esc(d.name)}</b> chamou sua atenção!`, { link: '#/mensagens/' + d.from, ac: true });
   });
   s.on('game:list', drawRooms);
+  s.on('office:count', n => { S.officeCount = n; if (S.me && $('#nav')) renderNav(); });
+  s.on('connect', () => typeof officeRejoin === 'function' && officeRejoin());
   s.on('game:state', r => { if (r.id !== S.room) return; S.roomState = r; drawRoom(); });
   s.on('connect_error', () => { });
 }

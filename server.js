@@ -600,26 +600,27 @@ io.on('connection', socket => {
       ['X', 'O'].forEach(s => { const p = r.seats[s] && db.get('users', r.seats[s].id); p && award(p, 'game_play'); });
       if (r.winner !== 'draw') { const w = db.get('users', r.seats[r.winner].id); w && award(w, 'game_win', { stat: 'win_velha' }); }
     }
-    if (['truco', 'ultima', 'tabuleiro'].includes(r.kind)) {
-      if (d.action.type === 'start' && prevPhase !== 'play') r.seats.forEach(s => { const p = db.get('users', s.id); p && award(p, 'game_play'); });
-      if (r.phase === 'over' && prevPhase !== 'over') r.winnerIds.forEach(w => { const p = db.get('users', w); p && award(p, 'game_win', { stat: 'win_' + r.kind }); });
-    }
-    ack && ack({ ok: true }); pushRoom(r); armQuestionTimer(r);
+    tableXP(r, prevPhase, d.action.type);
+    ack && ack({ ok: true }); pushRoom(r); armTimer(r);
   });
 });
-// Tabuleir'AI: o servidor encerra a pergunta quando o tempo acaba, mesmo que ninguém esteja com a tela aberta.
-const qTimers = new Map();
-function armQuestionTimer(r) {
-  clearTimeout(qTimers.get(r.id)); qTimers.delete(r.id);
-  if (r.kind !== 'tabuleiro' || !r.b || r.b.phase !== 'question' || !r.b.q) return;
-  qTimers.set(r.id, setTimeout(() => {
-    qTimers.delete(r.id);
-    if (r.b && r.b.phase === 'question' && Date.now() >= r.b.q.deadline - 1500) {
-      games.act(r, null, '', { type: 'timeout' });
-      io.in('room:' + r.id).fetchSockets().then(ss => ss.forEach(s => s.emit('game:state', games.viewFor(r, s.data.uid))));
-      armQuestionTimer(r);
-    }
-  }, Math.max(0, r.b.q.deadline - Date.now()) + 300));
+// XP dos jogos de mesa: participação ao começar e vitória ao terminar
+function tableXP(r, prevPhase, type) {
+  if (!games.TABLE.includes(r.kind)) return;
+  if (type === 'start' && prevPhase !== 'play') r.seats.forEach(s => { const p = db.get('users', s.id); p && award(p, 'game_play'); });
+  if (r.phase === 'over' && prevPhase !== 'over') r.winnerIds.forEach(w => { const p = db.get('users', w); p && award(p, 'game_win', { stat: 'win_' + r.kind }); });
+}
+// Prazos dos jogos (pergunta do Tabuleir'AI, rodadas do Stop): o servidor avança sozinho quando o tempo acaba.
+const gTimers = new Map();
+function armTimer(r) {
+  clearTimeout(gTimers.get(r.id)); gTimers.delete(r.id);
+  const dl = games.deadline(r); if (!dl) return;
+  gTimers.set(r.id, setTimeout(() => {
+    gTimers.delete(r.id); if (games.deadline(r) !== dl) return armTimer(r);
+    const prev = r.phase; games.act(r, null, '', { type: 'timeout' }); tableXP(r, prev, 'timeout');
+    io.in('room:' + r.id).fetchSockets().then(ss => ss.forEach(s => s.emit('game:state', games.viewFor(r, s.data.uid))));
+    io.emit('game:list', games.list()); armTimer(r);
+  }, Math.max(0, dl - Date.now()) + 300));
 }
 
 // ---------- Onda 1 (Arquivos, Cadastro, Retrospectiva, Apresentações) ----------
@@ -627,6 +628,7 @@ require('./modules')({ app, db, auth, pub, id, clean, now, notify });
 m2 = require('./modules2')({ app, db, auth, pub, id, clean, now, notify, award });
 require('./modules3')({ app, db, auth, pub, id, clean, now, notify, award, io, postView, XP, CAP, setPostDecorator: fn => (decoratePost = fn) });
 require('./modules4')({ app, db, auth, pub, id, clean, now, notify, io, postView, setModerator: fn => (moderate = fn) });
+require('./modules5')({ io, db, clean });
 app.get('/vendor/pptxgen.bundle.js', (req, res) => res.sendFile(require.resolve('pptxgenjs/dist/pptxgen.bundle.js')));
 
 // ---------- Estático ----------

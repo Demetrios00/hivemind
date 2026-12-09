@@ -136,4 +136,5 @@ function list() {
   return [...rooms.values()].map(r => ({ id: r.id, kind: r.kind, name: r.name, players: ENGINES[r.kind] ? r.seats.length : r.kind === 'velha' ? ['X', 'O'].filter(s => r.seats[s]).length : Object.keys(r.players).length, phase: r.phase || (r.winner ? 'over' : 'play') }));
 }
 
-module.exports = { rooms, createRoom, act, viewFor, list };
+const deadline = r => (ENGINES[r.kind] && ENGINES[r.kind].deadline ? ENGINES[r.kind].deadline(r) : null);
+module.exports = { rooms, createRoom, act, viewFor, list, deadline, TABLE: Object.keys(ENGINES) };

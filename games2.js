@@ -440,5 +440,95 @@ const tabuleiro = {
   }
 };
 
-const ENGINES = { truco, ultima, tabuleiro };
+
+// =====================================================================
+// STOP — 2 a 10 jogadores. Sorteia uma letra, todos preenchem as categorias; quem completar tudo pode dar STOP.
+// Depois cada um revisa e vota nas respostas dos outros. Resposta única vale 10, repetida 5, inválida 0.
+// =====================================================================
+const STOP_CATS = ['Nome', 'Animal', 'Cidade, estado ou país', 'Cor', 'Fruta, verdura ou legume', 'Objeto', 'Marca', 'Termo de tecnologia',
+  'Profissão', 'Filme ou série', 'Comida', 'Parte do corpo', 'Esporte', 'Famoso(a)', 'Coisa de escritório', 'Música ou banda'];
+const STOP_LETTERS = 'ABCDEFGHIJLMNOPRSTUV'.split('');
+const ROUND_MS = 150000, GRACE_MS = 2500, REVIEW_MS = 90000;
+const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const okLetter = (t, L) => { const n = norm(t); return !!n && n[0] === L.toLowerCase(); };
+function stNewRound(r) {
+  const st = r.st; st.round++;
+  const free = STOP_LETTERS.filter(l => !st.used.includes(l)); st.letter = free[Math.floor(Math.random() * free.length)] || 'A'; st.used.push(st.letter);
+  st.phase = 'answer'; st.deadline = Date.now() + ROUND_MS; st.answers = {}; st.votes = {}; st.ready = {}; st.stoppedBy = null; st.roundPts = null;
+  log(r, `Rodada ${st.round}/${st.rounds}: letra ${st.letter}!`);
+}
+function stScore(r) {
+  const st = r.st; const ids = r.seats.map(s => s.id); const pts = {}; ids.forEach(id => (pts[id] = st.cats.map(() => 0)));
+  st.cats.forEach((c, ci) => {
+    const valid = ids.filter(id => { const a = (st.answers[id] || [])[ci]; if (!okLetter(a, st.letter)) return false; const v = (st.votes[id + '|' + ci] || []).length; return !(v > 0 && v * 2 > ids.length - 1); }); // anulada quando mais da metade dos outros vota contra
+    valid.forEach(id => { const me = norm(st.answers[id][ci]); const rep = valid.some(o => o !== id && norm(st.answers[o][ci]) === me); pts[id][ci] = rep ? 5 : 10; });
+  });
+  st.roundPts = pts; ids.forEach(id => (st.total[id] = (st.total[id] || 0) + pts[id].reduce((a, b) => a + b, 0)));
+  if (st.round >= st.rounds) {
+    st.phase = 'final'; r.phase = 'over'; const best = Math.max(...ids.map(id => st.total[id] || 0)); r.winnerIds = ids.filter(id => (st.total[id] || 0) === best);
+    log(r, `🏆 Fim de jogo! ${r.winnerIds.map(id => r.seats.find(s => s.id === id).name).join(' e ')} venceu com ${best} pontos.`);
+  } else { st.phase = 'scores'; st.deadline = null; log(r, `Rodada ${st.round} encerrada.`); }
+}
+const stopGame = {
+  title: 'Stop', icon: '✋',
+  create: (name, hostId) => ({ ...base('stop', name, hostId, 2, 10), cfg: { cats: [0, 1, 2, 3, 4, 5, 6, 7], rounds: 5 } }),
+  start(r) {
+    const cats = r.cfg.cats.map(i => STOP_CATS[i]).filter(Boolean); if (cats.length < 3) return 'Escolha pelo menos 3 categorias.';
+    r.st = { cats, rounds: r.cfg.rounds, round: 0, used: [], total: {} }; stNewRound(r); return null;
+  },
+  deadline: r => (r.phase === 'play' && r.st && r.st.deadline) || null,
+  act(r, uid, uname, a) {
+    const st = r.st;
+    if (a.type === 'timeout') {
+      if (r.phase !== 'play' || !st.deadline || Date.now() < st.deadline - 1500) return null;
+      if (st.phase === 'answer') { st.phase = 'stopping'; st.deadline = Date.now() + GRACE_MS; log(r, '⏰ Tempo esgotado!'); }
+      else if (st.phase === 'stopping') { st.phase = 'review'; st.deadline = Date.now() + REVIEW_MS; }
+      else if (st.phase === 'review') stScore(r);
+      return null;
+    }
+    if (a.type === 'config') {
+      if (r.phase === 'play') return 'A partida já começou.'; if (uid !== r.hostId) return 'Só quem criou a sala muda as regras.';
+      const cats = [...new Set((a.cats || []).map(Number).filter(i => i >= 0 && i < STOP_CATS.length))].sort((x, y) => x - y);
+      if (cats.length < 3 || cats.length > 12) return 'Escolha de 3 a 12 categorias.';
+      r.cfg = { cats, rounds: Math.max(1, Math.min(10, parseInt(a.rounds, 10) || 5)) }; return null;
+    }
+    const L = lobbyAct(r, uid, uname, a, stopGame.start); if (L !== undefined) return L;
+    if (r.phase !== 'play') return 'A partida não começou.';
+    if (seatOf(r, uid) < 0) return 'Você não está na mesa.';
+    if (a.type === 'answers') {
+      if (!['answer', 'stopping'].includes(st.phase)) return null;
+      st.answers[uid] = st.cats.map((_, i) => String((a.list || [])[i] || '').slice(0, 40)); return null;
+    }
+    if (a.type === 'stop') {
+      if (st.phase !== 'answer') return 'Agora não dá para dar STOP.';
+      if (a.list) st.answers[uid] = st.cats.map((_, i) => String(a.list[i] || '').slice(0, 40));
+      const mine = st.answers[uid] || []; if (!st.cats.every((_, i) => okLetter(mine[i], st.letter))) return `Preencha todas as categorias com a letra ${st.letter} para dar STOP.`;
+      st.phase = 'stopping'; st.deadline = Date.now() + GRACE_MS; st.stoppedBy = uname; log(r, `✋ ${uname} deu STOP!`); return null;
+    }
+    if (a.type === 'vote') {
+      if (st.phase !== 'review') return 'A votação ainda não começou.';
+      const ci = parseInt(a.ci, 10); if (a.target === uid) return 'Não dá para votar na própria resposta.';
+      if (!r.seats.some(s => s.id === a.target) || !(ci >= 0 && ci < st.cats.length)) return 'Voto inválido.';
+      const k = a.target + '|' + ci; const v = st.votes[k] = st.votes[k] || []; const i = v.indexOf(uid); if (i >= 0) v.splice(i, 1); else v.push(uid); return null;
+    }
+    if (a.type === 'ready') {
+      if (st.phase !== 'review') return null; st.ready[uid] = !st.ready[uid];
+      if (r.seats.every(s => st.ready[s.id])) stScore(r); return null;
+    }
+    if (a.type === 'next') { if (st.phase !== 'scores') return 'A rodada ainda não acabou.'; stNewRound(r); return null; }
+    return 'Ação desconhecida.';
+  },
+  view(r, uid) {
+    const out = { ...r, st: undefined, catsAll: STOP_CATS };
+    if (r.st) {
+      const st = r.st; const open = !['answer', 'stopping'].includes(st.phase);
+      out.st = { ...st, used: undefined, answers: open ? st.answers : { [uid]: st.answers[uid] || [] }, filled: Object.fromEntries(r.seats.map(s => [s.id, (st.answers[s.id] || []).filter(x => okLetter(x, st.letter)).length])),
+        valid: open ? Object.fromEntries(r.seats.map(s => [s.id, st.cats.map((_, i) => okLetter((st.answers[s.id] || [])[i], st.letter))])) : null };
+    }
+    return out;
+  }
+};
+
+tabuleiro.deadline = r => (r.phase === 'play' && r.b && r.b.phase === 'question' && r.b.q && r.b.q.deadline) || null;
+const ENGINES = { truco, ultima, tabuleiro, stop: stopGame };
 module.exports = { ENGINES };
