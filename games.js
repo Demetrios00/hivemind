@@ -15,6 +15,7 @@ const uniq = [...new Set(WORDS)];
 const rid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+const { ENGINES } = require('./games2');
 const rooms = new Map();
 
 function newCodigo(name, hostId) {
@@ -25,7 +26,7 @@ function newVelha(name, hostId) {
 }
 
 function createRoom(kind, name, hostId) {
-  const r = kind === 'velha' ? newVelha(name, hostId) : newCodigo(name, hostId);
+  const r = ENGINES[kind] ? ENGINES[kind].create(name || ENGINES[kind].title, hostId) : kind === 'velha' ? newVelha(name, hostId) : newCodigo(name, hostId);
   rooms.set(r.id, r); return r;
 }
 
@@ -118,10 +119,11 @@ function actVelha(r, uid, uname, a) {
   return 'Ação desconhecida.';
 }
 
-function act(r, uid, uname, a) { return r.kind === 'velha' ? actVelha(r, uid, uname, a) : actCodigo(r, uid, uname, a); }
+function act(r, uid, uname, a) { if (ENGINES[r.kind]) return ENGINES[r.kind].act(r, uid, uname, a); return r.kind === 'velha' ? actVelha(r, uid, uname, a) : actCodigo(r, uid, uname, a); }
 
 // Visão por jogador: mestre-espião vê as cores; os demais só as cartas reveladas.
 function viewFor(r, uid) {
+  if (ENGINES[r.kind]) return ENGINES[r.kind].view(r, uid);
   if (r.kind !== 'codigo') return r;
   const p = r.players[uid];
   const seeAll = (p && p.role === 'spy') || r.phase === 'over';
@@ -131,7 +133,7 @@ function viewFor(r, uid) {
 function list() {
   // limpa salas velhas (12h)
   for (const [id, r] of rooms) if (Date.now() - r.createdAt > 12 * 3600e3) rooms.delete(id);
-  return [...rooms.values()].map(r => ({ id: r.id, kind: r.kind, name: r.name, players: r.kind === 'velha' ? ['X', 'O'].filter(s => r.seats[s]).length : Object.keys(r.players).length, phase: r.phase || (r.winner ? 'over' : 'play') }));
+  return [...rooms.values()].map(r => ({ id: r.id, kind: r.kind, name: r.name, players: ENGINES[r.kind] ? r.seats.length : r.kind === 'velha' ? ['X', 'O'].filter(s => r.seats[s]).length : Object.keys(r.players).length, phase: r.phase || (r.winner ? 'over' : 'play') }));
 }
 
 module.exports = { rooms, createRoom, act, viewFor, list };

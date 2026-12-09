@@ -5,7 +5,7 @@ const FB = { status: '', type: '', mine: false, sort: 'votes', open: null };
 
 async function viewFeedback(main) {
   main.innerHTML = `
-    <div class="page-h"><div><div class="eyebrow">Melhore o HIVE/MIND</div><h1>Feedback do sistema</h1></div><a class="btn" href="/roadmap" target="_blank">🗺️ Ver roadmap</a></div>
+    <div class="page-h"><div><div class="eyebrow">Me Cont'AI</div><h1>Como melhorar o Xêg'AI?</h1></div><a class="btn" href="/roadmap" target="_blank">🗺️ Ver roadmap</a></div>
     <div class="card" style="margin-bottom:14px">
       <form id="fb-f" class="col" style="gap:10px">
         <div class="row wrap"><select name="type" style="width:auto">${Object.entries(FB_TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
@@ -59,7 +59,7 @@ function fbCard(f, L) {
         <span class="muted">${f.author ? `por <a href="#/perfil/${f.author.id}">${esc(f.author.name)}</a>` : '🎭 anônimo'} · ${ago(f.createdAt)}</span></div>
       <div class="fb-title">${esc(f.title)}</div>
       ${f.text ? `<div class="small" style="white-space:pre-wrap;color:var(--mg)">${esc(f.text)}</div>` : ''}
-      ${f.adminNote ? `<div class="fb-note"><b>Resposta do time HIVE/MIND:</b> ${esc(f.adminNote)}</div>` : ''}
+      ${f.adminNote ? `<div class="fb-note"><b>Resposta do time Xêg'AI:</b> ${esc(f.adminNote)}</div>` : ''}
       <div class="row small" style="margin-top:8px"><button class="btn ghost sm" data-fb-open="${f.id}">💬 ${f.comments.length} comentário${f.comments.length === 1 ? '' : 's'}</button>${f.mine || S.me.admin ? `<button class="btn ghost sm" data-fb-del="${f.id}">🗑️</button>` : ''}</div>
       ${open ? `<div class="col" style="gap:6px;margin-top:6px">${f.comments.map(c => `<div class="comment">${av(c.author, 28, false)}<div><div class="bub"><b style="font-size:13px">${esc(c.author ? c.author.name : '')}</b>${c.admin ? ' <span class="chip ac">admin</span>' : ''}<br>${esc(c.text)}</div><div class="small muted" style="margin:2px 0 0 10px">${ago(c.at)}</div></div></div>`).join('')}
         <form class="row" data-fb-c="${f.id}"><input placeholder="Comentar…" maxlength="1500"><button class="btn sm">Enviar</button></form></div>` : ''}

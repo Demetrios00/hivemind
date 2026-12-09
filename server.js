@@ -40,7 +40,7 @@ const MISSIONS = [
   { id: 'scrap', label: 'Deixe 3 scraps no perfil de colegas', action: 'scrap', goal: 3, xp: 30 },
   { id: 'kudos', label: 'Dê 2 Valeus para quem te ajudou', action: 'kudos', goal: 2, xp: 30 },
   { id: 'dm_new', label: 'Converse por DM com 3 pessoas diferentes', action: 'dm_new', goal: 3, xp: 30 },
-  { id: 'game', label: 'Jogue 2 partidas na Sala de Jogos', action: 'game_play', goal: 2, xp: 25 },
+  { id: 'game', label: "Jogue 2 partidas no Jog'AI", action: 'game_play', goal: 2, xp: 25 },
   { id: 'comment', label: 'Comente em 5 posts da timeline', action: 'comment', goal: 5, xp: 20 },
   { id: 'answer', label: 'Responda 1 pergunta anônima', action: 'answer', goal: 1, xp: 20 }
 ];
@@ -564,7 +564,6 @@ io.on('connection', socket => {
 
   // Jogos
   const pushRoom = r => {
-    const ids = r.kind === 'velha' ? new Set([...Object.keys(r.players), ...['X', 'O'].map(s => r.seats[s] && r.seats[s].id).filter(Boolean)]) : new Set(Object.keys(r.players));
     io.in('room:' + r.id).fetchSockets().then(ss => ss.forEach(s => s.emit('game:state', games.viewFor(r, s.data.uid))));
     io.emit('game:list', games.list());
   };
@@ -588,9 +587,27 @@ io.on('connection', socket => {
       ['X', 'O'].forEach(s => { const p = r.seats[s] && db.get('users', r.seats[s].id); p && award(p, 'game_play'); });
       if (r.winner !== 'draw') { const w = db.get('users', r.seats[r.winner].id); w && award(w, 'game_win', { stat: 'win_velha' }); }
     }
-    ack && ack({ ok: true }); pushRoom(r);
+    if (['truco', 'ultima', 'tabuleiro'].includes(r.kind)) {
+      if (d.action.type === 'start' && prevPhase !== 'play') r.seats.forEach(s => { const p = db.get('users', s.id); p && award(p, 'game_play'); });
+      if (r.phase === 'over' && prevPhase !== 'over') r.winnerIds.forEach(w => { const p = db.get('users', w); p && award(p, 'game_win', { stat: 'win_' + r.kind }); });
+    }
+    ack && ack({ ok: true }); pushRoom(r); armQuestionTimer(r);
   });
 });
+// Tabuleir'AI: o servidor encerra a pergunta quando o tempo acaba, mesmo que ninguém esteja com a tela aberta.
+const qTimers = new Map();
+function armQuestionTimer(r) {
+  clearTimeout(qTimers.get(r.id)); qTimers.delete(r.id);
+  if (r.kind !== 'tabuleiro' || !r.b || r.b.phase !== 'question' || !r.b.q) return;
+  qTimers.set(r.id, setTimeout(() => {
+    qTimers.delete(r.id);
+    if (r.b && r.b.phase === 'question' && Date.now() >= r.b.q.deadline - 1500) {
+      games.act(r, null, '', { type: 'timeout' });
+      io.in('room:' + r.id).fetchSockets().then(ss => ss.forEach(s => s.emit('game:state', games.viewFor(r, s.data.uid))));
+      armQuestionTimer(r);
+    }
+  }, Math.max(0, r.b.q.deadline - Date.now()) + 300));
+}
 
 // ---------- Onda 1 (Arquivos, Cadastro, Retrospectiva, Apresentações) ----------
 require('./modules')({ app, db, auth, pub, id, clean, now, notify });

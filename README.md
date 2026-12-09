@@ -1,4 +1,6 @@
-# HIVE/MIND — rede social interna do time AI/R Everymind
+# Xêg'AI — rede social interna do time AI/R Everymind
+
+> Antes chamada HIVE/MIND. O nome mudou só na interface: o código, o banco e as variáveis de ambiente continuam iguais.
 
 Timeline com posts (texto, fotos, vídeos, emoticons), posts anônimos, DMs em tempo real, perfis no estilo Orkut, comunidades, stories de 24h, gamificação e sala de jogos.
 

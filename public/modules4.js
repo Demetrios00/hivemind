@@ -1,0 +1,177 @@
+// Jog'AI (cliente): Truco, Última Carta e Tabuleir'AI. Usa act(), S.roomState, modal(), toast() e esc() do app.js.
+GAMES.push(
+  { k: 'truco', ic: '🃏', n: 'Truco', d: 'Truco paulista com vira e manilha. Em dupla (4) ou mano a mano (2). Peça truco, aumente para seis, nove, doze… ou corra. Quem fizer 12 pontos vence.', p: '2 ou 4 jogadores · tempo real' },
+  { k: 'ultima', ic: '🎴', n: 'Última Carta', d: 'Descarte combinando cor ou número. Tem bloqueio, inverter, +2, coringa e +4. Com uma carta na mão, grite "Última!" ou os outros te pegam.', p: '2 a 8 jogadores · tempo real' },
+  { k: 'tabuleiro', ic: '🎲', n: "Tabuleir'AI", d: 'Ande pelo tabuleiro e acerte perguntas de conhecimentos gerais para comprar lugares. Quem cai na casa do outro paga aluguel, e acertar a pergunta corta o aluguel pela metade.', p: '2 a 6 jogadores · tempo real' }
+);
+const G_META = Object.fromEntries(GAMES.map(g => [g.k, g]));
+G_META.codigo = G_META.codigo || { ic: '🕵️', n: 'Código Secreto' }; G_META.velha = G_META.velha || { ic: '⭕', n: 'Jogo da Velha' };
+const TABLE_GAMES = ['truco', 'ultima', 'tabuleiro'];
+
+drawRooms = function (list) {
+  const el = $('#rooms'); if (!el) return;
+  el.innerHTML = list.map(r => { const g = G_META[r.kind] || {}; return `<div class="room"><span style="font-size:22px">${g.ic || '🎮'}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${g.n || r.kind} · ${r.players} jogador${r.players === 1 ? '' : 'es'} · ${r.phase === 'lobby' ? 'aguardando' : r.phase === 'over' ? 'encerrada' : 'em jogo'}</div></div><span class="mono small muted room-id">#${r.id}</span><a class="btn pri sm" href="#/jogo/${r.id}">Entrar</a></div>`; }).join('') || '<div class="small muted">Nenhuma sala aberta. Crie uma escolhendo um jogo acima.</div>';
+};
+const _gamePick = gamePick;
+gamePick = function (k) {
+  if (!TABLE_GAMES.includes(k)) return _gamePick(k);
+  const g = G_META[k];
+  modal(`<h2>${g.ic} Nova sala: ${g.n}</h2><div class="col"><input id="rm-name" maxlength="40" placeholder="Nome da sala" value="${esc(g.n)} de ${esc(display(S.me))}"><div class="small muted">${esc(g.p)}. Depois de criar, mande o link para o time.</div><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="rm-go">Criar e entrar</button></div></div>`, (m, close) => {
+    $('#rm-go', m).onclick = () => S.socket.emit('game:create', { kind: k, name: $('#rm-name', m).value }, r => { close(); location.hash = '#/jogo/' + r.id; });
+  });
+};
+const _drawRoom = drawRoom;
+drawRoom = function () {
+  const r = S.roomState; const main = $('#main');
+  if (!r || !main || !TABLE_GAMES.includes(r.kind)) return _drawRoom();
+  const keep = main.scrollTop;
+  ({ truco: drawTruco, ultima: drawUltima, tabuleiro: drawTab })[r.kind](main, r);
+  main.scrollTop = keep;
+};
+
+// ---------- peças comuns ----------
+const mySeat = r => r.seats.findIndex(s => s.id === S.me.id);
+function tableHead(r, extra = '') {
+  const g = G_META[r.kind];
+  return `<div class="g-head"><a href="#/jogos" class="btn ghost sm">← Jog'AI</a><b class="grow g-title">${g.ic} ${esc(r.name)}</b>${extra}<button class="btn ghost sm" data-act="copy-room" title="Copiar link da sala">🔗 <span class="hide-xs">Convidar</span></button></div>`;
+}
+function lobby(r, note) {
+  const me = mySeat(r); const g = G_META[r.kind];
+  const ranking = r.kind === 'tabuleiro' && r.b && r.b.ranking ? `<div class="card"><h3>Resultado</h3>${r.b.ranking.map((x, i) => `<div class="row small" style="margin-top:6px"><b class="mono">${i + 1}º</b><span class="grow">${esc(x.name)}</span><span class="mono">${x.worth < 0 ? 'faliu' : x.worth}</span></div>`).join('')}</div>` : '';
+  return `${tableHead(r)}
+    ${r.phase === 'over' ? `<div class="g-status g-win">🏆 ${r.winnerIds.map(id => esc((r.seats.find(s => s.id === id) || {}).name || '')).join(' e ')} venceu!</div>` : ''}
+    <div class="g-lobby">
+      <div class="card"><h3>Mesa · ${r.seats.length}/${r.max}</h3>
+        <div class="g-seats">${r.seats.map((s, i) => `<div class="g-seat ${s.id === S.me.id ? 'me' : ''}"><span class="g-tok t${i}">${esc(s.name[0] || '?')}</span>${esc(s.name)}${r.kind === 'truco' && r.seats.length === 4 ? `<span class="chip">Dupla ${i % 2 ? 'B' : 'A'}</span>` : ''}</div>`).join('') || '<div class="small muted">Ninguém sentado ainda.</div>'}</div>
+        <div class="row wrap" style="margin-top:12px">${me < 0 ? `<button class="btn" data-act="g-do" data-a="sit" ${r.seats.length >= r.max ? 'disabled' : ''}>🪑 Sentar</button>` : `<button class="btn ghost" data-act="g-do" data-a="stand">Levantar</button>`}
+          <button class="btn pri" data-act="g-do" data-a="start" ${r.seats.length < r.min ? 'disabled' : ''}>${r.phase === 'over' ? '🔁 Jogar de novo' : '▶ Começar'}</button></div>
+        <div class="small muted" style="margin-top:8px">${note}</div></div>
+      ${ranking}
+      <div class="card"><h3>Como jogar</h3><div class="small muted">${esc(g.d)}</div></div>
+    </div>
+    ${logBox(r)}`;
+}
+const logBox = r => `<details class="card g-log"><summary><b>Registro da partida</b></summary><div class="cs-log">${r.log.slice().reverse().map(l => `<div>${esc(l.msg)}</div>`).join('') || '—'}</div></details>`;
+ACTIONS['g-do'] = t => act({ type: t.dataset.a });
+
+// ---------- Truco ----------
+const RED = s => s === '♥' || s === '♦';
+const pcard = (c, attrs = '', cls = '') => c ? `<div class="pc ${RED(c.s) ? 'red' : ''} ${cls}" ${attrs}><b>${c.r}</b><span>${c.s}</span></div>` : `<div class="pc back ${cls}" ${attrs}></div>`;
+function drawTruco(main, r) {
+  if (r.phase !== 'play') { main.innerHTML = lobby(r, 'Truco é com 2 ou 4 pessoas. Com 4, quem senta em 1º e 3º joga junto contra 2º e 4º.'); return; }
+  const t = r.t; const me = t.me; const n = r.seats.length; const myTeam = me >= 0 ? me % 2 : 0;
+  const pts = [t.score[myTeam], t.score[1 - myTeam]];
+  const teamLbl = k => r.seats.filter((s, i) => i % 2 === k).map(s => esc(s.name)).join(' + ');
+  const order = me >= 0 ? [...Array(n)].map((_, k) => (me + k) % n) : [...Array(n).keys()];
+  const others = order.slice(me >= 0 ? 1 : 0);
+  const name = i => esc(r.seats[i].name);
+  const tableCards = t.table.map(x => `<div class="pc-slot"><div class="small muted">${name(x.seat)}</div>${pcard(x.card)}</div>`).join('');
+  const trick = k => t.tricks[k] === undefined ? '<i></i>' : t.tricks[k] === -1 ? '<i class="tie" title="empate">=</i>' : `<i class="${t.tricks[k] === myTeam ? 'us' : 'them'}"></i>`;
+  const pend = t.pending; const mustAnswer = pend && me >= 0 && pend.byTeam !== myTeam;
+  let status;
+  if (pend) status = mustAnswer ? `🗣️ ${esc(pend.by)} pediu <b>${({ 3: 'TRUCO', 6: 'SEIS', 9: 'NOVE', 12: 'DOZE' })[pend.value]}</b>! Sua dupla responde.` : `🗣️ Esperando a resposta para ${pend.value} pontos…`;
+  else status = t.turn === me ? '<b>Sua vez</b>: escolha uma carta.' : `Vez de ${name(t.turn)}`;
+  main.innerHTML = `${tableHead(r, `<span class="chip ac">Mão vale ${t.value}</span>`)}
+    <div class="tr-score"><div><div class="eyebrow">${me >= 0 ? 'Nós' : 'Dupla A'}</div><b>${pts[0]}</b><div class="small muted">${teamLbl(myTeam)}</div></div><span class="muted">×</span><div><div class="eyebrow">${me >= 0 ? 'Eles' : 'Dupla B'}</div><b>${pts[1]}</b><div class="small muted">${teamLbl(1 - myTeam)}</div></div></div>
+    <div class="tr-table card">
+      <div class="tr-opps">${others.map(i => `<div class="tr-opp ${t.turn === i && !pend ? 'turn' : ''}"><span class="g-tok t${i}">${esc(r.seats[i].name[0])}</span><div><b>${name(i)}</b><div class="small muted">${i % 2 === myTeam && me >= 0 ? 'parceiro' : 'adversário'} · ${t.counts[i]} carta${t.counts[i] === 1 ? '' : 's'}${t.dealer === i ? ' · deu as cartas' : ''}</div></div></div>`).join('')}</div>
+      <div class="tr-mid">
+        <div class="tr-vira"><div class="small muted">Vira</div>${pcard(t.vira, '', 'sm')}<div class="small">Manilha: <b>${t.manilha}</b></div></div>
+        <div class="tr-played">${tableCards || `<span class="muted small">${t.last && t.last.length ? 'Última vaza: ' + t.last.map(x => x.card ? x.card.r + x.card.s : '🂠').join(' · ') : 'Mesa vazia'}</span>`}</div>
+        <div class="tr-tricks"><div class="small muted">Vazas</div><div class="tr-dots">${trick(0)}${trick(1)}${trick(2)}</div></div>
+      </div>
+      <div class="g-status" style="margin:10px 0 0">${status}</div>
+    </div>
+    ${me >= 0 ? `<div class="tr-hand">${t.hand.map((c, i) => pcard(c, t.turn === me && !pend ? `data-act="tr-play" data-i="${i}" tabindex="0"` : '', t.turn === me && !pend ? 'can' : 'dim')).join('')}</div>
+    <div class="row wrap g-actions">
+      ${mustAnswer ? `<button class="btn pri" data-act="g-do" data-a="accept">✅ Desce!</button>${pend.value < 12 ? `<button class="btn" data-act="g-do" data-a="raise">⬆️ ${({ 3: 'SEIS', 6: 'NOVE', 9: 'DOZE' })[pend.value]}!</button>` : ''}<button class="btn ghost" data-act="g-do" data-a="run">🏃 Correr</button>` : ''}
+      ${t.canRaise ? `<button class="btn pri" data-act="g-do" data-a="truco">🗣️ ${({ 1: 'TRUCO', 3: 'SEIS', 6: 'NOVE', 9: 'DOZE' })[t.value]}!</button>` : ''}
+      ${t.turn === me && !pend && t.tricks.length > 0 ? `<label class="row small muted tr-hide"><input type="checkbox" id="tr-hidden" style="width:auto"> jogar coberta</label>` : ''}
+    </div>` : '<div class="center small muted" style="margin-top:12px">Você está assistindo.</div>'}
+    ${logBox(r)}`;
+}
+ACTIONS['tr-play'] = t => { const h = $('#tr-hidden'); act({ type: 'play', index: +t.dataset.i, hidden: !!(h && h.checked) }); };
+
+// ---------- Última Carta ----------
+const U_LBL = { bloq: '⊘', volta: '⇄', '+2': '+2', cor: '◐', '+4': '+4' };
+const U_COLS = ['laranja', 'azul', 'verde', 'roxo'];
+const ucard = (c, attrs = '', cls = '') => `<div class="uc ${c.c || 'wild'} ${c.chosen ? 'ch-' + c.chosen : ''} ${cls}" ${attrs}><b>${U_LBL[c.v] || c.v}</b></div>`;
+function drawUltima(main, r) {
+  if (r.phase !== 'play') { main.innerHTML = lobby(r, 'De 2 a 8 pessoas. Cada um começa com 7 cartas.'); return; }
+  const u = r.u; const me = u.me; const n = r.seats.length;
+  const myTurn = u.turn === me;
+  main.innerHTML = `${tableHead(r, `<span class="chip">${u.dir === 1 ? '↻ horário' : '↺ anti-horário'}</span>`)}
+    <div class="uc-players">${r.seats.map((s, i) => `<div class="tr-opp ${u.turn === i ? 'turn' : ''} ${s.id === S.me.id ? 'me' : ''}"><span class="g-tok t${i}">${esc(s.name[0])}</span><div><b>${esc(s.name)}</b><div class="small muted">${u.counts[i]} carta${u.counts[i] === 1 ? '' : 's'}${u.declared.includes(s.id) ? ' · 📣' : ''}</div></div>${u.exposed.includes(s.id) && s.id !== S.me.id && me >= 0 ? `<button class="btn sm pri" data-act="uc-catch" data-id="${s.id}">🫵 Pegar!</button>` : ''}</div>`).join('')}</div>
+    <div class="card uc-mid">
+      <button class="uc-deck" data-act="g-do" data-a="draw" ${myTurn && !u.drawn ? '' : 'disabled'} title="Comprar"><span>${u.deck}</span><small>comprar</small></button>
+      ${ucard(u.top, '', 'big')}
+      <div class="uc-color"><div class="small muted">Cor da vez</div><span class="uc-dot ${u.color}"></span><b>${esc(u.color)}</b></div>
+    </div>
+    <div class="g-status">${me < 0 ? 'Você está assistindo.' : myTurn ? (u.drawn ? 'Você comprou uma carta que serve: jogue ou passe.' : '<b>Sua vez</b>: jogue uma carta que combine ou compre.') : `Vez de ${esc(r.seats[u.turn].name)}`}</div>
+    ${me >= 0 ? `<div class="uc-hand">${u.hand.map(c => ucard(c, c.ok ? `data-act="uc-play" data-id="${c.id}" data-w="${c.c ? '' : 1}" tabindex="0"` : '', c.ok ? 'can' : 'dim')).join('')}</div>
+    <div class="row wrap g-actions">
+      ${u.hand.length <= 2 && !u.declared.includes(S.me.id) ? `<button class="btn pri" data-act="g-do" data-a="ultima">📣 Última!</button>` : ''}
+      ${myTurn && u.drawn ? `<button class="btn" data-act="g-do" data-a="pass">Passar</button>` : ''}
+    </div>` : ''}
+    ${logBox(r)}`;
+}
+ACTIONS['uc-catch'] = t => act({ type: 'catch', target: t.dataset.id });
+ACTIONS['uc-play'] = t => {
+  if (!t.dataset.w) return act({ type: 'play', cardId: t.dataset.id });
+  modal(`<h2>Escolha a próxima cor</h2><div class="uc-pick">${U_COLS.map(c => `<button class="uc-dot big ${c}" data-c="${c}" title="${c}"></button>`).join('')}</div>`, (m, close) => {
+    $$('[data-c]', m).forEach(b => (b.onclick = () => { close(); act({ type: 'play', cardId: t.dataset.id, color: b.dataset.c }); }));
+  });
+};
+
+// ---------- Tabuleir'AI ----------
+// 24 casas num anel 7×7: 0 no canto inferior direito, anda para a esquerda, sobe, vai para a direita e desce.
+function cellRC(i) {
+  if (i <= 6) return [7, 7 - i];
+  if (i <= 12) return [7 - (i - 6), 1];
+  if (i <= 18) return [1, 1 + (i - 12)];
+  return [1 + (i - 18), 7];
+}
+const CAT_IC = ['🌍', '📜', '🔬', '⚽', '🎬', '💻', '🎵', '🍲'];
+let tabTimer = null;
+function drawTab(main, r) {
+  clearInterval(tabTimer);
+  if (r.phase !== 'play') { main.innerHTML = lobby(r, `De 2 a 6 pessoas. Cada um começa com 1.500. Depois de ${r.maxRounds} rodadas, vence o maior patrimônio (dinheiro + casas).`); return; }
+  const b = r.b; const me = mySeat(r); const myTurn = b.turn === me; const seatIdx = Object.fromEntries(r.seats.map((s, i) => [s.id, i]));
+  const cells = r.board.map((c, i) => {
+    const [row, col] = cellRC(i); const owner = b.owner[i]; const here = r.seats.map((s, k) => b.players[s.id].pos === i && !b.players[s.id].out ? `<span class="g-tok sm t${k}" title="${esc(s.name)}">${esc(s.name[0])}</span>` : '').join('');
+    const ic = c.type === 'prop' ? CAT_IC[c.cat] : ({ start: '🏁', cafe: '☕', quiz: '❓', luck: '🍀', meeting: '😴' })[c.type];
+    return `<div class="tb-cell ${c.type} ${owner ? 'own o' + seatIdx[owner] : ''} ${i === b.players[r.seats[b.turn].id].pos ? 'cur' : ''}" style="grid-row:${row};grid-column:${col}" title="${esc(c.name)}${c.type === 'prop' ? ` · ${r.cats[c.cat]} · preço ${c.price} · aluguel ${c.rent}` : ''}">
+      <div class="tb-ic">${ic}</div><div class="tb-n">${esc(c.name)}</div>${c.type === 'prop' ? `<div class="tb-p mono">${owner ? '🏠 ' + esc(r.seats[seatIdx[owner]].name.split(' ')[0]) : c.price}</div>` : ''}<div class="tb-toks">${here}</div></div>`;
+  }).join('');
+  let center = '';
+  const turnName = esc(r.seats[b.turn].name);
+  if (b.phase === 'roll') center = myTurn ? `<div class="tb-big">Sua vez!</div><button class="btn pri" data-act="g-do" data-a="roll">🎲 Rolar os dados</button>` : `<div class="tb-big">Vez de ${turnName}</div><div class="small muted">aguardando os dados…</div>`;
+  if (b.phase === 'question' && b.q) {
+    const q = b.q; const why = { buy: 'Acerte para poder comprar esta casa.', rent: 'Acerte e pague só metade do aluguel.', bonus: 'Acerte e ganhe 100. Errou, paga 50.', bonus2: 'Pergunta bônus: acerte e ganhe 200. Errou, paga 50.' }[q.purpose];
+    center = `<div class="tb-q"><div class="row" style="justify-content:space-between"><span class="chip">${CAT_IC[q.cat]} ${esc(q.catName)}</span><span class="mono small" id="tb-clock"></span></div>
+      <div class="tb-qt">${esc(q.text)}</div><div class="small muted">${myTurn ? why : `${turnName} está respondendo. ${why}`}</div>
+      <div class="quiz-opts">${q.options.map((o, i) => `<button ${myTurn ? `data-act="tb-ans" data-i="${i}"` : 'disabled'}>${esc(o)}</button>`).join('')}</div></div>`;
+  }
+  if (b.phase === 'buy' && b.offer) {
+    const c = r.board[b.offer.pos];
+    center = myTurn ? `<div class="tb-big">✅ Acertou!</div><div>Comprar <b>${esc(c.name)}</b> por <b>${c.price}</b>?</div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" data-act="g-do" data-a="buy">🏠 Comprar</button><button class="btn" data-act="g-do" data-a="skip">Agora não</button></div>` : `<div class="tb-big">${turnName} acertou</div><div class="small muted">decidindo se compra ${esc(c.name)}…</div>`;
+  }
+  const lq = b.lastQ && b.phase !== 'question' ? `<div class="tb-last small"><b>${esc(b.lastQ.name)}</b> ${b.lastQ.ok ? 'acertou ✅' : 'errou ❌'} · “${esc(b.lastQ.text)}” Resposta: <b>${esc(b.lastQ.options[b.lastQ.answer])}</b></div>` : '';
+  main.innerHTML = `${tableHead(r, `<span class="chip">Rodada ${Math.min(b.round, r.maxRounds)}/${r.maxRounds}</span>`)}
+    <div class="tb-wrap">
+      <div class="tb-board">${cells}<div class="tb-center">${b.dice ? `<div class="tb-dice">${b.dice.map(d => `<span>${'⚀⚁⚂⚃⚄⚅'[d - 1]}</span>`).join('')}</div>` : ''}${center}${lq}</div></div>
+      <div class="col tb-side">
+        <div class="card"><h3>Jogadores</h3>${r.seats.map((s, i) => { const p = b.players[s.id]; return `<div class="tb-pl ${b.turn === i ? 'turn' : ''} ${p.out ? 'out' : ''}"><span class="g-tok t${i}">${esc(s.name[0])}</span><div class="grow"><b>${esc(s.name)}</b>${p.skip ? ' <span class="chip">😴 na reunião</span>' : ''}<div class="small muted">${p.out ? 'faliu' : `💰 ${p.money} · patrimônio ${b.worth[s.id]}`}</div></div></div>`; }).join('')}</div>
+        ${logBox(r)}
+      </div>
+    </div>`;
+  if (b.phase === 'question' && b.q) {
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((b.q.deadline - Date.now()) / 1000)); const el = $('#tb-clock');
+      if (el) el.textContent = `⏱ ${left}s`;
+      if (left <= 0) { clearInterval(tabTimer); if (me >= 0) setTimeout(() => act({ type: 'timeout' }), 300 + Math.random() * 900); }
+    };
+    tick(); tabTimer = setInterval(tick, 1000);
+  }
+}
+ACTIONS['tb-ans'] = t => { $$('[data-act="tb-ans"]').forEach(x => (x.disabled = true)); act({ type: 'answer', index: +t.dataset.i }); };

@@ -5,7 +5,7 @@ const fileIcon = (name, mime) => /image\//.test(mime) ? '🖼️' : /video\//.te
 // ================= ARQUIVOS =================
 async function viewFiles(main, [folder]) {
   folder = folder || null;
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Arquivos do time</div><h1>📁 Arquivos</h1></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Arquiv'AI</div><h1>📁 Arquivos</h1></div>
     <div class="row"><button class="btn" data-act="folder-new" data-parent="${folder || ''}">＋ Pasta</button><label class="btn pri">⬆ Enviar arquivos<input type="file" id="f-up" multiple hidden></label></div></div>
     <div class="row" style="margin-bottom:12px"><input id="f-q" placeholder="Buscar em todos os arquivos…" class="grow"></div>
     <div id="f-drop" class="card files-card"><div class="empty">Carregando…</div></div>`;
@@ -56,7 +56,7 @@ async function viewCadastro(main) {
   const d = await api('/api/cadastro'); S.cad = d;
   const me = d.rows.find(r => r.id === S.me.id);
   main.classList.add('wide');
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Cadastro Geral</div><h1>📋 Informações do time</h1></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Cadastr'AI</div><h1>📋 Informações do time</h1></div>
     <div class="row"><button class="btn" data-act="cad-csv">⬇ Exportar CSV</button><button class="btn pri" data-act="cad-edit" data-id="${S.me.id}">✏️ Meu cadastro</button></div></div>
     <div class="card row wrap" style="margin-bottom:12px;gap:18px">
       <div class="grow" style="min-width:220px"><div class="small muted">Seu cadastro</div><div class="xpbar" style="margin:6px 0"><b style="width:${me.completion}%"></b></div><div class="small mono">${me.completion}% completo</div></div>
@@ -189,7 +189,7 @@ function buildDeckModel(d, o) {
       ['Mais reconhecido', top(p => p.kudosReceived.length), p => pl(p.kudosReceived.length, 'Valeu recebido', 'Valeus recebidos')],
       ['Rei do Scrap', top(p => p.scrapsSent), p => pl(p.scrapsSent, 'scrap enviado', 'scraps enviados')],
       ['Mais conectado', top(p => p.peers), p => 'conversou com ' + pl(p.peers, 'pessoa', 'pessoas')],
-      ['Lenda dos Jogos', top(p => p.wins), p => pl(p.wins, 'vitória', 'vitórias') + ' na Sala de Jogos'],
+      ['Lenda dos Jogos', top(p => p.wins), p => pl(p.wins, 'vitória', 'vitórias') + " no Jog'AI"],
       ['Fã-clube', top(p => p.fans), p => pl(p.fans, 'fã', 'fãs') + ' no perfil'],
       ['Post do ano', top(p => p.topPost ? p.topPost.reactions : 0), p => pl(p.topPost.reactions, 'reação', 'reações') + ' num post']
     ].filter(([, p]) => p).map(([title, p, det]) => ({ title, name: nm(p), detail: det(p) }));

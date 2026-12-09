@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roadmap — HIVE/MIND</title>
+<title>Roadmap — Xêg'AI</title>
 <meta name="theme-color" content="#0C0C0C">
 <link rel="icon" href="/img/logo-air-everymind.png">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -142,11 +142,11 @@ function render(changed) {
   const chips = (key, opts) => opts.map(([v, l]) => `<button class="chip ${F[key] === v ? 'on' : ''}" data-f="${key}" data-v="${v}">${l}</button>`).join('');
   const waves = m.waves.map(w => ({ ...w, shown: w.items.filter(match) })).filter(w => w.shown.length);
   $('#root').innerHTML = `
-    <div class="top"><a class="brand" href="/#/"><img src="/img/logo-air-everymind.png" alt="AI/R Everymind"><span class="wm">HIVE<i>/</i>MIND</span></a>
+    <div class="top"><a class="brand" href="/#/"><img src="/img/logo-air-everymind.png" alt="AI/R Everymind"><span class="wm">Xêg<i>'</i>AI</span></a>
       <div class="live"><span class="dot"></span><span id="ago">ao vivo · lido do ROADMAP.md</span></div></div>
     <div class="hero">
       <div><div class="grid-motif">${Array.from({ length: 8 }, (_, i) => `<span class="${i === 5 ? 'o' : ''}"></span>`).join('')}</div>
-        <div class="eyebrow">Roadmap de evoluções</div><h1>${inline(m.title.replace(/^HIVE\/MIND\s*[—-]\s*/i, '') || 'Roadmap')}</h1>
+        <div class="eyebrow">Roadmap de evoluções</div><h1>${inline(m.title.replace(/^(HIVE\/MIND|Xêg'AI)\s*[—-]\s*/i, '') || 'Roadmap')}</h1>
         <div class="intro">${m.intro.map(p => `<p>${inline(p)}</p>`).join('')}</div></div>
       <div><div class="stats"><div class="stat hl"><b>${s.pct}%</b><span>concluído</span></div><div class="stat"><b>${s.done}/${s.total}</b><span>evoluções entregues</span></div><div class="stat"><b>${s.next ? esc(s.next.key.replace('Onda ', '')) : '✓'}</b><span>${s.next ? 'próxima onda' : 'tudo entregue'}</span></div></div>
         <div class="bar"><b style="width:${s.pct}%"></b></div></div>

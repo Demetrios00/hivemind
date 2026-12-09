@@ -84,7 +84,7 @@ async function viewEvents(main) {
       <div class="row wrap" style="margin-top:10px">${Object.entries(RSVP_L).map(([k, l]) => `<button class="btn sm ${e.myRsvp === k ? 'pri' : ''}" data-act="rsvp" data-id="${e.id}" data-s="${k}">${l}</button>`).join('')}</div>
       <div class="ev-lists">${[['Vão', e.going], ['Talvez', e.maybe], ['Não vão', e.notGoing]].map(([l, list]) => `<div><div class="eyebrow">${l} (${list.length})</div>${list.length ? avatarsRow(list, 10) : '<span class="small muted">—</span>'}</div>`).join('')}</div>
     </div></div>`;
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Agenda do time</div><h1>📅 Eventos</h1></div><button class="btn pri" data-act="event-new">＋ Novo evento</button></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Confirm'AI</div><h1>📅 Eventos</h1></div><button class="btn pri" data-act="event-new">＋ Novo evento</button></div>
     <div class="col" style="gap:12px">${up.map(card).join('') || '<div class="empty card">Nenhum evento marcado. Que tal criar a confra? 🎉</div>'}</div>
     ${past.length ? `<h3 style="margin:26px 0 10px">Já aconteceram</h3><div class="col" style="gap:12px;opacity:.7">${past.slice(0, 10).map(card).join('')}</div>` : ''}`;
   S.eventsCache = [...up, ...past];
@@ -116,7 +116,7 @@ async function viewDaily(main, [day]) {
 async function refreshNotices() { const u = await api('/api/notices/unread').catch(() => []); S.unreadNotices = u.length; S.unreadNoticeList = u; renderNav(); return u; }
 async function viewNotices(main) {
   const list = await api('/api/notices');
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Comunicados oficiais</div><h1>📢 Mural de avisos</h1></div>${S.me.admin ? '<button class="btn pri" data-act="notice-new">＋ Novo aviso</button>' : ''}</div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Avis'AI</div><h1>📢 Mural de avisos</h1></div>${S.me.admin ? '<button class="btn pri" data-act="notice-new">＋ Novo aviso</button>' : ''}</div>
     <div class="col" style="gap:12px">${list.map(n => `<div class="card notice ${n.important ? 'imp' : ''} ${n.read ? '' : 'unread'}">
       <div class="row wrap">${n.important ? '<span class="chip ac">IMPORTANTE</span>' : ''}<h3 style="margin:0" class="grow">${esc(n.title)}</h3>${S.me.admin ? `<button class="btn ghost sm" data-act="notice-del" data-id="${n.id}">🗑️</button>` : ''}</div>
       <div class="small muted">${esc(n.author ? n.author.name : '')} · ${ago(n.createdAt)}</div>

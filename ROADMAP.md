@@ -1,6 +1,6 @@
-# HIVE/MIND — Roadmap de evoluções
+# Xêg'AI — Roadmap de evoluções
 
-40 evoluções em 8 ondas de 5. A ordem segue duas regras: primeiro o que o time usa toda semana, depois o que depende de dados acumulados. As Ondas 1, 1.5, 2 e 3 já estão implementadas.
+40 evoluções em 8 ondas de 5. A ordem segue duas regras: primeiro o que o time usa toda semana, depois o que depende de dados acumulados. As Ondas 1, 1.5, 2, 3 e 3.5 já estão implementadas. A plataforma passou a se chamar **Xêg'AI** (antes HIVE/MIND).
 
 Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou economiza trabalho) · **Esforço** (P = até 1 dia, M = 2–3 dias, G = 1 semana).
 
@@ -23,7 +23,7 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 1.5a | **@ único por perfil** | Cada conta tem um @ exclusivo (ex.: @estevao), checado em tempo real. Vale para busca, menções e link direto `#/perfil/@handle`. Contas antigas recebem um @ automático. | Alto | P |
 | 1.5b | **Seguir e seguidores** | Botão Seguir no perfil e em Pessoas, contadores e listas de quem você segue e de quem te segue, aba "Seguindo" na timeline. | Alto | P |
 | 1.5c | **Feedback do sistema** | Módulo para sugerir ideias, melhorias e bugs, com votos, comentários e status (novo → em análise → aprovado → em desenvolvimento → implementado). Admin responde e o autor é avisado. | Alto | M |
-| 1.5d | **Sair (logoff)** | Botão Sair no menu lateral e no topo do celular, com confirmação. | Médio | P |
+| 1.5d | **Sair (logoff)** | Ícone discreto de desligar ao lado do seu nome e botão "Sair da conta" no Fuxik'AI (seu perfil), com confirmação. | Médio | P |
 | 1.5e | **Roadmap ao vivo** | Esta página: lê o ROADMAP.md direto do servidor e se atualiza sozinha. | Médio | P |
 
 ## Onda 2 — Agenda e rituais (implementada)
@@ -45,6 +45,17 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 13 | **Busca inteligente nos Arquivos** | Caixa ✨ em Arquivos: perguntar "qual o último relatório da RedeDor?" e achar o documento pelo nome, pasta, data e conteúdo de arquivos de texto. | Médio | G |
 | 14 | **Abelha, assistente do time** | Chat que responde com base em perfis públicos, posts, comunidades, eventos, avisos e arquivos. Não lê DMs nem dados privados. Limite diário por pessoa. | Médio | G |
 | 15 | **Moderação assistida** | Post, comentário e pergunta anônimos com ataque pessoal, assédio ou discriminação voltam com o motivo antes de publicar. | Médio | M |
+
+## Onda 3.5 — Xêg'AI: nova cara e mais jogos (implementada)
+
+| # | Evolução | O que faz | Impacto | Esforço |
+|---|---|---|---|---|
+| 3.5a | **Novo nome: Xêg'AI** | Título da plataforma trocado. Módulos renomeados: Post'AI, Bisbilhot'AI, Cham'AI, Confirm'AI, Avis'AI, Col'AI, Jog'AI, Arquiv'AI, Cadastr'AI, Disput'AI, Me Cont'AI e Fuxik'AI. | Alto | P |
+| 3.5b | **Menu mais enxuto** | Daily, Abelha IA e Apresentações saíram do menu. Os dados e as rotas continuam guardados para quando voltarem. Sair virou um ícone discreto e uma opção dentro do Fuxik'AI. | Médio | P |
+| 3.5c | **Truco** | Truco paulista com vira e manilha, para 2 ou 4 pessoas (em dupla). Tem truco, seis, nove e doze, correr, carta coberta e partida até 12 pontos. | Alto | M |
+| 3.5d | **Última Carta** | Jogo de descarte por cor ou número, de 2 a 8 pessoas, com bloqueio, inverter, +2, coringa e +4. Quem fica com uma carta grita "Última!" ou pode ser pego e compra 2. | Alto | M |
+| 3.5e | **Tabuleir'AI** | Tabuleiro de compra de lugares para 2 a 6 pessoas, com 80 perguntas de 8 temas. Acertar libera a compra e corta o aluguel pela metade. Vence o maior patrimônio em 12 rodadas. | Alto | G |
+| 3.5f | **Responsivo em qualquer tela** | Celular de qualquer tamanho (a partir de 320px), tablet, notebook, monitor e TV. No celular: barra no topo, menu em gaveta e abas embaixo. No tablet: menu só com ícones. Na TV: letras e jogos maiores. | Alto | M |
 
 ## Onda 4 — Colaboração no trabalho
 
@@ -102,4 +113,5 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 
 1. Configure `ANTHROPIC_API_KEY` no Render para ligar a IA (passo a passo no README).
 2. Crie o evento da confraternização em **Eventos** e acompanhe as confirmações.
-3. Comece a Onda 4 por **Mapa de skills** e **Canais em grupo**: alimentam a Abelha com mais contexto e tiram conversas de grupo do WhatsApp.
+3. Chame o time para estrear o **Truco** e o **Tabuleir'AI** no Jog'AI.
+4. Comece a Onda 4 por **Mapa de skills** e **Canais em grupo**, que tiram conversas de grupo do WhatsApp.
