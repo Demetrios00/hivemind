@@ -56,6 +56,7 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 3.5d | **Última Carta** | Jogo de descarte por cor ou número, de 2 a 8 pessoas, com bloqueio, inverter, +2, coringa e +4. Quem fica com uma carta grita "Última!" ou pode ser pego e compra 2. | Alto | M |
 | 3.5e | **Tabuleir'AI** | Tabuleiro de compra de lugares para 2 a 6 pessoas, com 80 perguntas de 8 temas. Acertar libera a compra e corta o aluguel pela metade. Vence o maior patrimônio em 12 rodadas. | Alto | G |
 | 3.5f | **Responsivo em qualquer tela** | Celular de qualquer tamanho (a partir de 320px), tablet, notebook, monitor e TV. No celular: barra no topo, menu em gaveta e abas embaixo. No tablet: menu só com ícones. Na TV: letras e jogos maiores. | Alto | M |
+| 3.5g | **Apagar comentário** | Lixeira discreta em cada comentário para quem escreveu (inclusive anônimo, sem revelar quem é), para o dono do post e para quem recebeu o Valeu ou o post de aniversário. Admins também podem apagar. | Médio | P |
 
 ## Onda 4 — Colaboração no trabalho
 
@@ -113,5 +114,6 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 
 1. Configure `ANTHROPIC_API_KEY` no Render para ligar a IA (passo a passo no README).
 2. Crie o evento da confraternização em **Eventos** e acompanhe as confirmações.
-3. Chame o time para estrear o **Truco** e o **Tabuleir'AI** no Jog'AI.
-4. Comece a Onda 4 por **Mapa de skills** e **Canais em grupo**, que tiram conversas de grupo do WhatsApp.
+3. **The Office**: mundo aberto com o escritório da Everymind, em que cada pessoa tem um bonequinho que anda, senta na mesa e vai ao café. Aguardando a planta do escritório.
+4. Chame o time para estrear o **Truco** e o **Tabuleir'AI** no Jog'AI.
+5. Comece a Onda 4 por **Mapa de skills** e **Canais em grupo**, que tiram conversas de grupo do WhatsApp.

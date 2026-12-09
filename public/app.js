@@ -288,8 +288,10 @@ function reactsHtml(p) {
   const r = p.reactions || {};
   return Object.entries(r).map(([e, ids]) => `<button class="react ${ids.includes(S.me.id) ? 'on' : ''}" data-act="react" data-id="${p.id}" data-e="${e}" title="${ids.map(i => S.users[i] ? display(S.users[i]) : '').join(', ')}">${e} ${ids.length}</button>`).join('');
 }
-function commentHtml(c) {
-  return `<div class="comment">${c.author ? av(c.author, 30, false) : `<span class="av anon-av" style="width:30px;height:30px;font-size:14px">🎭</span>`}<div><div class="bub"><b style="font-size:13px">${c.author ? `<a href="#/perfil/${c.author.id}">${display(c.author)}</a>` : 'Anônimo'}</b><br>${fmt(c.text)}</div><div class="small muted" style="margin:2px 0 0 10px">${ago(c.at)}</div></div></div>`;
+function canDelComment(c, p) { return !!(p && c.id && (S.me.admin || c.mine || (c.author && c.author.id === S.me.id) || p.mine || (p.to && p.to.id === S.me.id))); }
+function commentHtml(c, p) {
+  const del = canDelComment(c, p) ? `<button class="c-del" data-act="del-comment" data-id="${p.id}" data-c="${c.id}" title="Apagar comentário" aria-label="Apagar comentário">🗑️</button>` : '';
+  return `<div class="comment" ${c.id ? `data-comment="${c.id}"` : ''}>${c.author ? av(c.author, 30, false) : `<span class="av anon-av" style="width:30px;height:30px;font-size:14px">🎭</span>`}<div><div class="bub"><b style="font-size:13px">${c.author ? `<a href="#/perfil/${c.author.id}">${display(c.author)}</a>` : 'Anônimo'}</b><br>${fmt(c.text)}</div><div class="small muted c-meta">${ago(c.at)}${del}</div></div></div>`;
 }
 function renderPost(p) {
   const a = p.author; const n = (p.media || []).length; const sys = !a && !p.anon;
@@ -310,7 +312,7 @@ function renderPost(p) {
     <div class="reacts"><span class="reacts-list" style="display:contents">${reactsHtml(p)}</span>
       <span class="react-pick"><button class="btn ghost sm" data-act="react-pick" data-id="${p.id}">😀 Reagir</button></span>
       <button class="btn ghost sm" data-act="focus-comment" data-id="${p.id}">💬 ${(p.comments || []).length || ''} Comentar</button></div>
-    <div class="comments">${(p.comments || []).map(commentHtml).join('')}
+    <div class="comments">${(p.comments || []).map(c => commentHtml(c, p)).join('')}
       <form class="comment-form" data-cform="${p.id}">${av(S.me, 30, false)}<input placeholder="Escreva um comentário…"><label class="toggle" title="Comentar anônimo" style="padding:5px 8px"><input type="checkbox" hidden>🎭</label><button class="btn sm">Enviar</button></form></div>
   </article>`;
 }
@@ -739,6 +741,7 @@ const ACTIONS = {
   },
   'focus-comment': t => $(`[data-cform="${t.dataset.id}"] input`).focus(),
   pin: async t => { const r = await api(`/api/posts/${t.dataset.id}/pin`, { body: {} }); toast(r.pinned ? '📌 Post fixado no topo' : 'Post desafixado'); if ($('#feed')) loadFeed(true); },
+  'del-comment': async t => { if (!confirm('Apagar este comentário?')) return; try { await api(`/api/posts/${t.dataset.id}/comments/${t.dataset.c}`, { method: 'DELETE' }); } catch (er) { toast('⚠️ ' + esc(er.message)); } },
   'del-post': async t => { if (!confirm('Apagar este post?')) return; await api('/api/posts/' + t.dataset.id, { method: 'DELETE' }); },
   report: async t => { if (!confirm('Denunciar este post anônimo? Com 3 denúncias ele é ocultado.')) return; await api(`/api/posts/${t.dataset.id}/report`, { body: {} }); t.remove(); toast('🚩 Denúncia registrada.'); },
   lightbox: t => lightbox({ id: t.dataset.id, type: 'image' }),
@@ -773,7 +776,13 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', async e => {
   const f = e.target.closest('[data-cform]'); if (!f) return; e.preventDefault();
   const inp = $('input:not([type=checkbox])', f); const anon = $('input[type=checkbox]', f).checked; const text = inp.value.trim(); if (!text) return;
-  inp.value = ''; await api(`/api/posts/${f.dataset.cform}/comments`, { body: { text, anon } }).catch(er => toast(esc(er.message)));
+  inp.value = ''; const v = await api(`/api/posts/${f.dataset.cform}/comments`, { body: { text, anon } }).catch(er => { toast(esc(er.message)); return null; });
+  if (v && v.id) { // garante que o próprio autor (inclusive anônimo) veja a lixeira no comentário que acabou de escrever
+    const p = S.posts.find(x => x.id === f.dataset.cform);
+    if (p) { const c = p.comments.find(x => x.id === v.id); if (c) c.mine = true; else p.comments.push(v); }
+    const el = $(`[data-comment="${v.id}"]`); const html = commentHtml(v, p || { id: f.dataset.cform });
+    if (el) el.outerHTML = html; else f.insertAdjacentHTML('beforebegin', html);
+  }
   refreshMe();
 });
 document.addEventListener('change', e => { if (e.target.matches('.comment-form input[type=checkbox]')) e.target.parentElement.classList.toggle('on', e.target.checked); });
@@ -787,7 +796,8 @@ function connect() {
   s.on('notify', n => { S.me.notifs = [n, ...(S.me.notifs || [])]; toast(esc(n.text), { link: n.link, ac: ['badge', 'mission', 'kudos'].includes(n.type) }); if (n.type === 'poke') beep([[300, .08], [450, .1]]); refreshRail(); if (['badge', 'mission', 'kudos'].includes(n.type)) refreshMe(); });
   s.on('post:new', p => { if (!$('#feed') || (p.author && p.author.id === S.me.id) || S.posts.find(x => x.id === p.id) || S.tag || S.feedFilter !== 'all') return; S.posts.unshift(p); $('#feed').insertAdjacentHTML('afterbegin', renderPost(p)); const e = $('#feed .empty'); e && e.remove(); });
   s.on('post:update', d => { const p = S.posts.find(x => x.id === d.id); if (p) p.reactions = d.reactions; const el = $(`[data-post="${d.id}"] .reacts-list`); if (el) el.innerHTML = reactsHtml({ id: d.id, reactions: d.reactions }); });
-  s.on('post:comment', d => { const p = S.posts.find(x => x.id === d.id); if (p) p.comments.push(d.comment); const f = $(`[data-cform="${d.id}"]`); if (f) f.insertAdjacentHTML('beforebegin', commentHtml(d.comment)); });
+  s.on('post:comment', d => { const p = S.posts.find(x => x.id === d.id); if (p && !p.comments.some(c => c.id === d.comment.id)) p.comments.push(d.comment); const f = $(`[data-cform="${d.id}"]`); if (f && !$(`[data-comment="${d.comment.id}"]`)) f.insertAdjacentHTML('beforebegin', commentHtml(d.comment, p)); });
+  s.on('post:comment-del', d => { const p = S.posts.find(x => x.id === d.id); if (p) p.comments = p.comments.filter(c => c.id !== d.cid); const el = $(`[data-comment="${d.cid}"]`); el && el.remove(); const b = $(`[data-post="${d.id}"] [data-act="focus-comment"]`); if (b && p) b.textContent = `💬 ${p.comments.length || ''} Comentar`; });
   s.on('post:delete', d => { S.posts = S.posts.filter(x => x.id !== d.id); const el = $(`[data-post="${d.id}"]`); el && el.remove(); });
   s.on('story:new', () => loadStories());
   s.on('dm:new', m => {

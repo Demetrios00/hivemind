@@ -625,3 +625,9 @@ img,video{max-width:100%}
 .tb-board{width:min(100%,calc(100dvh - 130px));margin:0 auto}
 @media (min-width:1800px){.tb-ic{font-size:30px}.tb-n{font-size:14px}.tb-p{font-size:13px}.tb-wrap{grid-template-columns:minmax(0,1fr) 340px}.g-tok{width:32px;height:32px;font-size:15px}.g-tok.sm{width:24px;height:24px;font-size:12px}}
 @media (max-width:640px){.tb-board{width:100%}}
+
+/* apagar comentário: discreto, aparece ao passar o mouse (sempre visível em telas de toque) */
+.c-meta{margin:2px 0 0 10px;display:flex;align-items:center;gap:8px}
+.c-del{background:none;border:none;padding:0 2px;font-size:12px;opacity:0;transition:opacity .15s;cursor:pointer;filter:grayscale(1)}
+.comment:hover .c-del,.c-del:focus{opacity:.8}.c-del:hover{filter:none;opacity:1}
+@media (hover:none){.c-del{opacity:.6}}

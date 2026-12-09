@@ -342,11 +342,13 @@ app.delete('/api/asks/:id', auth, (req, res) => {
 
 // ---------- Timeline ----------
 let decoratePost = v => v; let moderate = async () => null;
+// Comentário anônimo: guarda só um hash (não o id da pessoa), para que o autor consiga apagar sem revelar quem é.
+const anonOwner = (uid, cid) => crypto.createHash('sha256').update(uid + ':c:' + cid + ':' + JWT_SECRET).digest('hex').slice(0, 24);
 function postView(p, me) {
   return decoratePost({
     ...p, reports: undefined, reported: (p.reports || []).includes(me.id),
     author: p.anon ? null : pub(db.get('users', p.authorId)), to: p.toId ? pub(db.get('users', p.toId)) : null, mine: !p.anon && p.authorId === me.id,
-    comments: (p.comments || []).map(c => ({ ...c, authorId: c.anon ? null : c.authorId, author: c.anon ? null : pub(db.get('users', c.authorId)) }))
+    comments: (p.comments || []).map(c => ({ ...c, owner: undefined, authorId: c.anon ? null : c.authorId, author: c.anon ? null : pub(db.get('users', c.authorId)), mine: c.anon ? c.owner === anonOwner(me.id, c.id) : c.authorId === me.id }))
   }, p, me);
 }
 app.get('/api/posts', auth, (req, res) => {
@@ -393,12 +395,23 @@ app.post('/api/posts/:id/comments', auth, async (req, res) => {
   const anon = !!req.body.anon;
   if (anon) { const why = await moderate(text); if (why) return res.status(422).json({ error: `🛡️ Comentário anônimo não publicado: ${why}`, moderation: true }); }
   const c = { id: id(), authorId: anon ? null : req.user.id, anon, text, at: now() };
+  if (anon) c.owner = anonOwner(req.user.id, c.id);
   p.comments = [...(p.comments || []), c]; db.save('posts', p);
   if (!anon) award(req.user, 'comment');
   const owner = db.get('users', p.authorId);
   if (owner && owner.id !== req.user.id) notify(owner, { type: 'comment', text: `💬 ${anon ? 'Alguém (anônimo)' : req.user.name} comentou no seu post`, link: '#/' });
-  const view = { ...c, author: anon ? null : pub(req.user) };
-  io.emit('post:comment', { id: p.id, comment: view }); res.json(view);
+  const view = { ...c, owner: undefined, author: anon ? null : pub(req.user) };
+  io.emit('post:comment', { id: p.id, comment: view }); res.json({ ...view, mine: true });
+});
+// Apagar comentário: quem escreveu, o dono do post, quem recebeu o post (Valeu/aniversário) ou admin.
+app.delete('/api/posts/:id/comments/:cid', auth, (req, res) => {
+  const p = db.get('posts', req.params.id); if (!p) return res.status(404).end();
+  const c = (p.comments || []).find(x => x.id === req.params.cid); if (!c) return res.status(404).end();
+  const me = req.user.id;
+  const ok = req.user.admin || c.authorId === me || (c.anon && c.owner === anonOwner(me, c.id)) || (p.authorId && p.authorId === me) || (p.toId && p.toId === me);
+  if (!ok) return res.status(403).json({ error: 'Você não pode apagar este comentário.' });
+  p.comments = p.comments.filter(x => x.id !== c.id); db.save('posts', p);
+  io.emit('post:comment-del', { id: p.id, cid: c.id }); res.json({ ok: true });
 });
 app.post('/api/posts/:id/report', auth, (req, res) => {
   const p = db.get('posts', req.params.id); if (!p) return res.status(404).end();
