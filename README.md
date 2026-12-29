@@ -119,3 +119,8 @@ O que a IA recebe: perfis públicos, posts da timeline (anônimos sem autor), co
 - Enquetes anônimas guardam só um código embaralhado por voto: impede voto duplo e ninguém vê quem votou em quê.
 - A primeira conta criada vira administradora e pode apagar qualquer post.
 - Fotos e vídeos ficam no Postgres (até 30 MB por arquivo). Para times grandes ou muitos vídeos, troque por um storage de objetos (S3, Azure Blob).
+
+## Senhas
+- **Esqueci minha senha** (tela de login): o pedido vai para os admins, que geram uma senha temporária.
+- **Admin:** botão 🔑 no Cadastro Geral ou "Redefinir senha (admin)" no perfil da pessoa.
+- **Direto no banco (emergência):** `DATABASE_URL="<External Database URL do Render>" node scripts/reset-senha.js pessoa@empresa.com` (acrescente `--admin` para virar admin). Depois, reinicie o serviço no Render.

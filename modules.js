@@ -78,6 +78,7 @@ module.exports = function modules({ app, db, auth, pub, id, clean, now, notify }
     if (canSee) PRIVATE.forEach(k => (r[k] = p[k] || ''));
     const filled = [...BASE, ...PUBLIC, ...PRIVATE].filter(k => (BASE.includes(k) ? u[k] : p[k])).length;
     r.completion = Math.round(filled / (BASE.length + PUBLIC.length + PRIVATE.length) * 100);
+    if (me.admin && u.resetRequestedAt) r.resetRequestedAt = u.resetRequestedAt;
     const y = new Date().getFullYear(); r.retroDone = !!(u.retro && u.retro[y] && u.retro[y].win);
     return r;
   }

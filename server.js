@@ -180,11 +180,21 @@ app.post('/api/users/:id/reset-password', auth, async (req, res) => {
   if (!req.user.admin) return res.status(403).json({ error: 'Apenas administradores.' });
   const u = db.get('users', req.params.id); if (!u) return res.status(404).end();
   const temp = tempPassword();
-  u.passHash = await bcrypt.hash(temp, 10); u.mustChangePass = true; u.passVer = (u.passVer || 0) + 1;
+  u.passHash = await bcrypt.hash(temp, 10); u.mustChangePass = true; u.passVer = (u.passVer || 0) + 1; delete u.resetRequestedAt;
   db.save('users', u);
   notify(u, { type: 'admin', text: `🔑 ${req.user.name} redefiniu sua senha.` });
   if (u.id === req.user.id) setSession(res, u);
   res.json({ ok: true, temp, email: u.email });
+});
+// "Esqueci minha senha": sem servidor de e-mail, o pedido vai para os admins, que geram a senha temporária.
+// A resposta é sempre a mesma, para não revelar quais e-mails têm conta.
+app.post('/api/auth/forgot', (req, res) => {
+  const u = findByEmail(clean(req.body.email, 120));
+  if (u && (!u.resetRequestedAt || now() - u.resetRequestedAt > 10 * 60e3)) {
+    u.resetRequestedAt = now(); db.save('users', u);
+    db.all('users').filter(a => a.admin && a.id !== u.id).forEach(a => notify(a, { type: 'admin', link: '#/cadastro', text: `🔑 ${u.name} esqueceu a senha e pediu uma nova. Abra o Cadastro Geral para redefinir.` }));
+  }
+  res.json({ ok: true });
 });
 app.post('/api/me/password', auth, async (req, res) => {
   const u = req.user; const next = String(req.body.next || '');

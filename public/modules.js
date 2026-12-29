@@ -62,6 +62,7 @@ async function viewCadastro(main) {
       <div class="grow" style="min-width:220px"><div class="small muted">Seu cadastro</div><div class="xpbar" style="margin:6px 0"><b style="width:${me.completion}%"></b></div><div class="small mono">${me.completion}% completo</div></div>
       <div class="small muted" style="max-width:520px">🔒 Telefone, endereço, contato de emergência, restrição alimentar e camiseta aparecem só para você e para os administradores. O resto fica visível para o time.</div>
     </div>
+    ${d.isAdmin ? d.rows.filter(r => r.resetRequestedAt).map(r => `<div class="card row wrap" style="margin-bottom:10px;gap:10px;border-color:var(--ac)">${av(r, 34, false)}<div class="grow"><b>🔑 ${esc(r.name)}</b> esqueceu a senha e pediu uma nova <span class="small muted">· ${ago(r.resetRequestedAt)}</span></div><button class="btn pri sm" data-act="cad-pass" data-id="${r.id}">Gerar senha temporária</button></div>`).join('') : ''}
     <div class="row" style="margin-bottom:12px"><input id="cad-q" placeholder="Buscar por nome, squad, cidade, hobby…" class="grow"></div>
     <div class="card" style="padding:0;overflow:auto"><table class="tbl cad"><thead><tr><th></th>${CAD_FIELDS.map(([, l, p]) => `<th>${p ? '🔒 ' : ''}${l}</th>`).join('')}<th>Retro</th>${d.isAdmin ? '<th>Admin</th>' : ''}<th></th></tr></thead><tbody id="cad-body"></tbody></table></div>`;
   const draw = () => {
@@ -343,6 +344,7 @@ async function resetPassword(uid) {
   if (!confirm(`Redefinir a senha de ${u.name || 'esta pessoa'}?\n\nA senha atual deixa de funcionar e a pessoa sai de todos os aparelhos.`)) return;
   try {
     const r = await api(`/api/users/${uid}/reset-password`, { body: {} });
+    if (location.hash.startsWith('#/cadastro')) viewCadastro($('#main'));
     modal(`<h3>🔑 Senha temporária de ${nome}</h3>
       <p class="small muted">Passe esta senha para a pessoa por um canal privado (Teams, WhatsApp). No primeiro acesso ela vai ser obrigada a criar uma senha nova.</p>
       <div class="row" style="gap:8px;margin:14px 0"><input class="grow mono" id="tp-val" readonly value="${esc(r.temp)}" style="font-size:18px;text-align:center"><button class="btn pri" id="tp-copy">📋 Copiar</button></div>
@@ -373,4 +375,19 @@ function changePassword(forced) {
     };
   });
   return close;
+}
+// Tela de login: "Esqueci minha senha" avisa os admins.
+function forgotPassword(email) {
+  modal(`<h3>🔑 Esqueci minha senha</h3>
+    <p class="small muted">Digite seu e-mail. Os administradores recebem o pedido, geram uma senha temporária e te passam por Teams ou WhatsApp. No primeiro acesso você cria uma senha nova.</p>
+    <form id="fg-f" class="col" style="gap:10px;margin-top:10px">
+      <input type="email" name="email" placeholder="seu e-mail" value="${esc(email || '')}" required autocomplete="email">
+      <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Pedir nova senha</button></div>
+    </form>`, (el, done) => {
+    $('#fg-f', el).onsubmit = async e => {
+      e.preventDefault();
+      try { await api('/api/auth/forgot', { body: { email: e.target.email.value } }); done(); toast('📨 Pedido enviado. Se o e-mail tiver conta, um admin vai te passar a senha temporária.'); }
+      catch (er) { toast('⚠️ ' + esc(er.message)); }
+    };
+  });
 }

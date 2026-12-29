@@ -106,6 +106,7 @@ function viewLogin(params) {
         </div>
         <input name="email" type="email" placeholder="${domains && domains.length ? 'voce@' + esc(domains[0]) : 'seu e-mail'}" required autocomplete="email">
         <input name="password" type="password" placeholder="Senha (mín. 6 caracteres)" required autocomplete="current-password">
+        <a href="#" id="auth-forgot" class="small" style="align-self:flex-end;color:var(--ac);margin-top:-4px">Esqueci minha senha</a>
         <div class="err" id="auth-err">${esc(err || '')}</div>
         <button class="btn pri" style="justify-content:center;padding:12px" id="auth-submit">Entrar</button>
       </form>
@@ -113,6 +114,7 @@ function viewLogin(params) {
     </div></section>
   </div>`;
   let mode = 'login';
+  $('#auth-forgot').onclick = e => { e.preventDefault(); forgotPassword($('#auth-form').email.value); };
   $('#auth-switch').onclick = e => {
     e.preventDefault(); mode = mode === 'login' ? 'register' : 'login';
     $('#reg-fields').classList.toggle('hide', mode === 'login');
@@ -121,6 +123,7 @@ function viewLogin(params) {
     $('#auth-submit').textContent = mode === 'login' ? 'Entrar' : 'Criar conta';
     $('#auth-switch').textContent = mode === 'login' ? 'Criar conta' : 'Entrar';
     $('#auth-switch-l').textContent = mode === 'login' ? 'Ainda não tem conta?' : 'Já tem conta?';
+    $('#auth-forgot').classList.toggle('hide', mode !== 'login');
   };
   $('#auth-form').onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
@@ -384,7 +387,7 @@ async function viewProfile(main, [uid]) {
       ${isMe ? `<a class="btn" href="#/editar" style="justify-content:center">✏️ Editar perfil</a><button class="btn ghost" data-act="change-pass" style="justify-content:center">🔑 Trocar senha</button><button class="btn ghost" data-act="logout" style="justify-content:center">${offIcon()} Sair da conta</button>` : `
         <button class="btn pri" data-act="open-dm" data-id="${u.id}" style="justify-content:center">💬 Mandar mensagem</button>
         <button class="btn ${d.isFollowing ? '' : 'pri'}" data-act="follow" data-id="${u.id}" style="justify-content:center">${d.isFollowing ? '✓ Seguindo' : (d.followsMe ? '👣 Seguir de volta' : '👣 Seguir')}</button>
-        <div class="row"><button class="btn grow" data-act="fan" data-id="${u.id}" style="justify-content:center">${d.isFan ? '★ Você é fã' : '☆ Virar fã'}</button><button class="btn" data-act="poke" data-id="${u.id}" title="Cutucar">👉</button><button class="btn" data-act="kudos" data-id="${u.id}" title="Dar Valeu">🙌</button></div>`}
+        <div class="row"><button class="btn grow" data-act="fan" data-id="${u.id}" style="justify-content:center">${d.isFan ? '★ Você é fã' : '☆ Virar fã'}</button><button class="btn" data-act="poke" data-id="${u.id}" title="Cutucar">👉</button><button class="btn" data-act="kudos" data-id="${u.id}" title="Dar Valeu">🙌</button></div>${S.me.admin ? `<button class="btn ghost sm" data-act="admin-reset-pass" data-id="${u.id}" style="justify-content:center">🔑 Redefinir senha (admin)</button>` : ''}`}
       <div class="card"><div class="stat-row"><button class="stat linkish" data-act="follows" data-id="${u.id}" data-tab="followers"><b id="fw-count">${d.followers}</b><span>Seguidores</span></button><button class="stat linkish" data-act="follows" data-id="${u.id}" data-tab="following"><b>${d.followingCount}</b><span>Seguindo</span></button></div><div class="stat-row" style="margin-top:10px"><div class="stat"><b>${u.fansCount}</b><span>Fãs</span></div><div class="stat"><b>${d.visits}</b><span>Visitas</span></div><div class="stat"><b>${u.xp}</b><span>XP</span></div></div></div>
       <div class="card rating"><h3 style="margin:0">Avaliações ${d.ratings.count ? `<span class="muted small">(${d.ratings.count})</span>` : ''}</h3>
         <div class="r"><span>Confiável</span>${rIcons('trust', d.ratings.trust, '🛡️')}</div>
@@ -701,6 +704,7 @@ function notifsModal() {
 const ACTIONS = {
   'nav-toggle': () => $('.shell').classList.toggle('nav-open'),
   'change-pass': () => changePassword(false),
+  'admin-reset-pass': t => resetPassword(t.dataset.id),
   logout: async () => { if (!confirm('Sair da sua conta?')) return; await api('/api/auth/logout', { body: {} }).catch(() => {}); if (S.socket) { S.socket.disconnect(); S.socket = null; } S.me = null; location.hash = '#/login'; },
   notifs: notifsModal,
   'open-dm': t => openDM(t.dataset.id),
