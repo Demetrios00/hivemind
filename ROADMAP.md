@@ -66,6 +66,8 @@ Critério de prioridade em cada item: **Impacto** (quanto aumenta interação ou
 | 3.6b | **Ações no escritório** | Sentar na mesa ou na sala de reunião, tomar cafezinho ou água, esquentar a marmita, jogar pebolim, ir ao banheiro. O status aparece para todo mundo ("☕ cafezinho · Espaço gourmet"). Balões de fala, lista de quem está no escritório e botão "Ir até" um colega. | Alto | M |
 | 3.6c | **Lousas compartilhadas** | 8 lousas (uma por sala de reunião, 3 na divisória central das mesas e o Mural do café). Desenho em tempo real com cores, borracha, desfazer e apagar tudo; o desenho fica salvo. | Médio | M |
 | 3.6d | **Stop** | Letra sorteada, categorias escolhidas por quem cria a sala (16 opções), botão STOP para quem completar tudo, votação para anular respostas e placar (única 10, repetida 5). De 2 a 10 pessoas, até 10 rodadas. | Alto | M |
+| 3.6e | **Nomes originais de volta** | O time preferiu os nomes clássicos: Timeline, Pessoas, Mensagens, Eventos, Avisos, Comunidades, Sala de Jogos, Arquivos, Cadastro Geral, Ranking, Feedback e Meu Perfil. O título Xêg'AI continua. | Médio | P |
+| 3.6f | **Senhas** | Admin redefine a senha de qualquer pessoa pelo Cadastro Geral (🔑): sai uma senha temporária, a pessoa é desconectada e cria uma senha nova no próximo acesso. Todos podem trocar a própria senha no perfil. | Alto | P |
 
 ## Onda 4 — Colaboração no trabalho
 

@@ -5,7 +5,7 @@ const fileIcon = (name, mime) => /image\//.test(mime) ? '🖼️' : /video\//.te
 // ================= ARQUIVOS =================
 async function viewFiles(main, [folder]) {
   folder = folder || null;
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Arquiv'AI</div><h1>📁 Arquivos</h1></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Arquivos</div><h1>📁 Arquivos</h1></div>
     <div class="row"><button class="btn" data-act="folder-new" data-parent="${folder || ''}">＋ Pasta</button><label class="btn pri">⬆ Enviar arquivos<input type="file" id="f-up" multiple hidden></label></div></div>
     <div class="row" style="margin-bottom:12px"><input id="f-q" placeholder="Buscar em todos os arquivos…" class="grow"></div>
     <div id="f-drop" class="card files-card"><div class="empty">Carregando…</div></div>`;
@@ -56,7 +56,7 @@ async function viewCadastro(main) {
   const d = await api('/api/cadastro'); S.cad = d;
   const me = d.rows.find(r => r.id === S.me.id);
   main.classList.add('wide');
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Cadastr'AI</div><h1>📋 Informações do time</h1></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Cadastro Geral</div><h1>📋 Informações do time</h1></div>
     <div class="row"><button class="btn" data-act="cad-csv">⬇ Exportar CSV</button><button class="btn pri" data-act="cad-edit" data-id="${S.me.id}">✏️ Meu cadastro</button></div></div>
     <div class="card row wrap" style="margin-bottom:12px;gap:18px">
       <div class="grow" style="min-width:220px"><div class="small muted">Seu cadastro</div><div class="xpbar" style="margin:6px 0"><b style="width:${me.completion}%"></b></div><div class="small mono">${me.completion}% completo</div></div>
@@ -70,7 +70,7 @@ async function viewCadastro(main) {
       <td>${av(r, 34, false)}</td>
       ${CAD_FIELDS.map(([k, , p]) => `<td class="${k === 'address' || k === 'hobbies' ? 'wide-cell' : ''}">${p && !r.private ? '<span class="muted">🔒</span>' : k === 'birthday' ? bdayFmt(r[k]) : k === 'linkedin' && r[k] ? `<a href="${esc(/^https?:/.test(r[k]) ? r[k] : 'https://' + r[k])}" target="_blank" rel="noopener" style="color:var(--ac)">perfil ↗</a>` : k === 'name' ? `<a href="#/perfil/${r.id}"><b>${esc(r[k])}</b></a>` : esc(r[k] || '')}</td>`).join('')}
       <td>${r.retroDone ? '<span class="chip ac">✓</span>' : '<span class="chip">—</span>'}</td>
-      ${d.isAdmin ? `<td><button class="btn sm ${r.admin ? 'pri' : ''}" data-act="cad-admin" data-id="${r.id}">${r.admin ? '🛡️ Sim' : 'Não'}</button></td>` : ''}
+      ${d.isAdmin ? `<td><button class="btn sm ${r.admin ? 'pri' : ''}" data-act="cad-admin" data-id="${r.id}">${r.admin ? '🛡️ Sim' : 'Não'}</button> <button class="btn ghost sm" data-act="cad-pass" data-id="${r.id}" title="Redefinir senha">🔑</button></td>` : ''}
       <td>${r.canEdit ? `<button class="btn ghost sm" data-act="cad-edit" data-id="${r.id}">✏️</button>` : ''}</td></tr>`).join('');
   };
   $('#cad-q').oninput = draw; draw();
@@ -89,6 +89,7 @@ function cadEdit(uid) {
 }
 Object.assign(ACTIONS, {
   'cad-edit': t => cadEdit(t.dataset.id),
+  'cad-pass': t => resetPassword(t.dataset.id),
   'cad-admin': async t => { if (!confirm('Alterar permissão de administrador desta pessoa?')) return; await api(`/api/users/${t.dataset.id}/admin`, { body: {} }); viewCadastro($('#main')); },
   'cad-csv': () => {
     const rows = S.cad.rows; const cols = CAD_FIELDS.filter(([, , p]) => !p || rows.some(r => r.private));
@@ -189,7 +190,7 @@ function buildDeckModel(d, o) {
       ['Mais reconhecido', top(p => p.kudosReceived.length), p => pl(p.kudosReceived.length, 'Valeu recebido', 'Valeus recebidos')],
       ['Rei do Scrap', top(p => p.scrapsSent), p => pl(p.scrapsSent, 'scrap enviado', 'scraps enviados')],
       ['Mais conectado', top(p => p.peers), p => 'conversou com ' + pl(p.peers, 'pessoa', 'pessoas')],
-      ['Lenda dos Jogos', top(p => p.wins), p => pl(p.wins, 'vitória', 'vitórias') + " no Jog'AI"],
+      ['Lenda dos Jogos', top(p => p.wins), p => pl(p.wins, 'vitória', 'vitórias') + " no Sala de Jogos"],
       ['Fã-clube', top(p => p.fans), p => pl(p.fans, 'fã', 'fãs') + ' no perfil'],
       ['Post do ano', top(p => p.topPost ? p.topPost.reactions : 0), p => pl(p.topPost.reactions, 'reação', 'reações') + ' num post']
     ].filter(([, p]) => p).map(([title, p, det]) => ({ title, name: nm(p), detail: det(p) }));
@@ -333,4 +334,43 @@ async function exportDeck(D) {
     }
   }
   await p.writeFile({ fileName: `${D.title.replace(/[^\wÀ-ú -]/g, '').trim() || 'apresentacao'}.pptx` });
+}
+
+// ---------- Senhas ----------
+// Admin: gera uma senha temporária (a senha atual nunca pode ser vista, só o hash fica salvo).
+async function resetPassword(uid) {
+  const u = S.users[uid] || {}; const nome = esc(u.name || 'esta pessoa');
+  if (!confirm(`Redefinir a senha de ${u.name || 'esta pessoa'}?\n\nA senha atual deixa de funcionar e a pessoa sai de todos os aparelhos.`)) return;
+  try {
+    const r = await api(`/api/users/${uid}/reset-password`, { body: {} });
+    modal(`<h3>🔑 Senha temporária de ${nome}</h3>
+      <p class="small muted">Passe esta senha para a pessoa por um canal privado (Teams, WhatsApp). No primeiro acesso ela vai ser obrigada a criar uma senha nova.</p>
+      <div class="row" style="gap:8px;margin:14px 0"><input class="grow mono" id="tp-val" readonly value="${esc(r.temp)}" style="font-size:18px;text-align:center"><button class="btn pri" id="tp-copy">📋 Copiar</button></div>
+      <div class="small muted">Login: <b>${esc(r.email)}</b> · esta senha não aparece de novo depois que você fechar.</div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Fechar</button></div>`, el => {
+      $('#tp-copy', el).onclick = () => { navigator.clipboard?.writeText(r.temp).then(() => toast('📋 Senha copiada'), () => { $('#tp-val', el).select(); }); };
+    });
+  } catch (er) { toast('⚠️ ' + esc(er.message)); }
+}
+// Trocar a própria senha (obrigatório depois de um reset feito pelo admin).
+function changePassword(forced) {
+  const needCur = S.me.hasPass && !forced;
+  const close = modal(`<h3>🔑 ${forced ? 'Crie sua nova senha' : 'Trocar senha'}</h3>
+    ${forced ? '<p class="small muted">Um administrador redefiniu sua senha. Para continuar, escolha uma senha só sua.</p>' : ''}
+    <form id="pw-f" class="col" style="gap:10px;margin-top:10px">
+      ${needCur ? '<input type="password" name="current" placeholder="Senha atual" autocomplete="current-password" required>' : ''}
+      <input type="password" name="next" placeholder="Nova senha (6+ caracteres)" minlength="6" autocomplete="new-password" required>
+      <input type="password" name="again" placeholder="Repita a nova senha" minlength="6" autocomplete="new-password" required>
+      <div class="row" style="justify-content:flex-end;gap:8px">${forced ? '' : '<button type="button" class="btn" data-close>Cancelar</button>'}<button class="btn pri">Salvar senha</button></div>
+    </form>`, (el, done) => {
+    let unlock = () => {};
+    if (forced) { const root = $('#modal-root'), bg = el.parentNode, stop = e => { if (e.target === bg) e.stopPropagation(); }; root.addEventListener('mousedown', stop, true); unlock = () => root.removeEventListener('mousedown', stop, true); }
+    $('#pw-f', el).onsubmit = async e => {
+      e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+      if (f.next !== f.again) return toast('⚠️ As senhas não conferem.');
+      try { await api('/api/me/password', { body: { current: forced ? '' : f.current, next: f.next } }); S.me.mustChangePass = false; S.me.hasPass = true; unlock(); done(); toast('✅ Senha atualizada!'); }
+      catch (er) { toast('⚠️ ' + esc(er.message)); }
+    };
+  });
+  return close;
 }

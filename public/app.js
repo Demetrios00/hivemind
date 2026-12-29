@@ -134,9 +134,9 @@ const gIcon = () => `<svg width="18" height="18" viewBox="0 0 48 48"><path fill=
 // ---------- shell ----------
 // Módulos ocultos (rotas continuam existindo): daily, abelha, apresentacoes
 const NAV = [
-  ['', '🏠', "Post'AI"], ['pessoas', '👥', "Bisbilhot'AI"], ['mensagens', '💬', "Cham'AI"], ['office', '🏢', 'The Office'], ['eventos', '📅', "Confirm'AI"], ['avisos', '📢', "Avis'AI"], ['comunidades', '🏛️', "Col'AI"],
-  ['jogos', '🎮', "Jog'AI"], ['arquivos', '📁', "Arquiv'AI"], ['cadastro', '📋', "Cadastr'AI"],
-  ['ranking', '🏆', "Disput'AI"], ['feedback', '💡', "Me Cont'AI"], ['perfil', '👤', "Fuxik'AI"]
+  ['', '🏠', "Timeline"], ['pessoas', '👥', "Pessoas"], ['mensagens', '💬', "Mensagens"], ['office', '🏢', 'The Office'], ['eventos', '📅', "Eventos"], ['avisos', '📢', "Avisos"], ['comunidades', '🏛️', "Comunidades"],
+  ['jogos', '🎮', "Sala de Jogos"], ['arquivos', '📁', "Arquivos"], ['cadastro', '📋', "Cadastro Geral"],
+  ['ranking', '🏆', "Ranking"], ['feedback', '💡', "Feedback"], ['perfil', '👤', "Meu Perfil"]
 ];
 const offIcon = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>`;
 function renderShell() {
@@ -227,7 +227,7 @@ async function router() {
 // ---------- Timeline ----------
 async function viewFeed(main) {
   main.innerHTML = `
-    <div class="page-h"><div><div class="eyebrow">Post'AI</div><h1>O que rola no time</h1></div></div>
+    <div class="page-h"><div><div class="eyebrow">Timeline</div><h1>O que rola no time</h1></div></div>
     <div id="feed-top" class="col" style="gap:10px;margin-bottom:12px"></div>
     <div class="stories" id="stories"></div>
     <div class="card composer">
@@ -381,7 +381,7 @@ async function viewProfile(main, [uid]) {
   <div class="profile">
     <div class="col" style="gap:12px">
       ${avSrc(u) ? `<img class="pic" src="${esc(avSrc(u))}">` : `<div class="pic">${esc(initials(u))}</div>`}
-      ${isMe ? `<a class="btn" href="#/editar" style="justify-content:center">✏️ Editar perfil</a><button class="btn ghost" data-act="logout" style="justify-content:center">${offIcon()} Sair da conta</button>` : `
+      ${isMe ? `<a class="btn" href="#/editar" style="justify-content:center">✏️ Editar perfil</a><button class="btn ghost" data-act="change-pass" style="justify-content:center">🔑 Trocar senha</button><button class="btn ghost" data-act="logout" style="justify-content:center">${offIcon()} Sair da conta</button>` : `
         <button class="btn pri" data-act="open-dm" data-id="${u.id}" style="justify-content:center">💬 Mandar mensagem</button>
         <button class="btn ${d.isFollowing ? '' : 'pri'}" data-act="follow" data-id="${u.id}" style="justify-content:center">${d.isFollowing ? '✓ Seguindo' : (d.followsMe ? '👣 Seguir de volta' : '👣 Seguir')}</button>
         <div class="row"><button class="btn grow" data-act="fan" data-id="${u.id}" style="justify-content:center">${d.isFan ? '★ Você é fã' : '☆ Virar fã'}</button><button class="btn" data-act="poke" data-id="${u.id}" title="Cutucar">👉</button><button class="btn" data-act="kudos" data-id="${u.id}" title="Dar Valeu">🙌</button></div>`}
@@ -488,7 +488,7 @@ function viewEdit(main) {
 // ---------- Pessoas ----------
 function viewPeople(main) {
   const squads = [...new Set(Object.values(S.users).map(u => u.squad).filter(Boolean))].sort();
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Bisbilhot'AI</div><h1>Pessoas do time</h1></div><span class="chip">${Object.keys(S.users).length} na colmeia</span></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Pessoas</div><h1>Pessoas do time</h1></div><span class="chip">${Object.keys(S.users).length} na colmeia</span></div>
     <div class="row" style="margin-bottom:14px"><input id="pp-q" placeholder="Buscar por @, nome, apelido, squad, cargo…" class="grow"><select id="pp-sq" style="width:auto"><option value="">Todos os squads</option>${squads.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
     <div class="people" id="pp-list"></div>`;
   const draw = () => {
@@ -506,7 +506,7 @@ function viewPeople(main) {
 // ---------- DMs ----------
 async function viewDM(main, [uid]) {
   S.dmWith = uid || null;
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Cham'AI</div><h1>Conversas</h1></div><button class="btn" data-act="dm-new">✏️ Nova conversa</button></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Mensagens</div><h1>Conversas</h1></div><button class="btn" data-act="dm-new">✏️ Nova conversa</button></div>
     <div class="dm ${uid ? 'has-open' : ''}"><div class="dm-list" id="dm-list"></div><div class="dm-win" id="dm-win"><div class="empty" style="margin:auto">💬 Escolha uma conversa ou comece uma nova.<br><span class="small">Dica: o botão 📳 chama atenção, igual nos velhos tempos.</span></div></div></div>`;
   await loadConvs();
   if (uid) openConv(uid);
@@ -546,7 +546,7 @@ function openDM(uid) { if (uid === S.me.id) return; location.hash = '#/mensagens
 // ---------- Comunidades ----------
 async function viewCommunities(main) {
   const list = await api('/api/communities');
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Col'AI</div><h1>Encontre sua turma</h1></div><button class="btn pri" data-act="comm-new">＋ Criar comunidade</button></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Comunidades</div><h1>Encontre sua turma</h1></div><button class="btn pri" data-act="comm-new">＋ Criar comunidade</button></div>
     <div class="games-grid">${list.map(c => `<a class="card game-card" href="#/comunidade/${c.id}"><div class="gi">${esc(c.icon)}</div><h3>${esc(c.name)}</h3><div class="small muted">${esc(c.desc) || '&nbsp;'}</div><div class="row" style="margin-top:auto"><span class="chip">👥 ${c.members}</span><span class="chip">💬 ${c.topics} tópicos</span>${c.joined ? '<span class="chip ac">membro</span>' : ''}</div></a>`).join('') || '<div class="empty card">Nenhuma comunidade ainda. Que tal criar "Eu odeio acordar cedo" ou "Viciados em café ☕"?</div>'}</div>`;
 }
 function commNew() {
@@ -577,7 +577,7 @@ const GAMES = [
 async function viewGames(main, [sub]) {
   if (sub === 'quem') return viewQuem(main);
   if (sub === 'verdades') return viewTruths(main);
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Jog'AI</div><h1>Bora jogar? 🎮</h1></div></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Sala de Jogos</div><h1>Bora jogar? 🎮</h1></div></div>
     <div class="games-grid">${GAMES.map(g => `<div class="card game-card" data-act="game-pick" data-k="${g.k}"><div class="gi">${g.ic}</div><h3>${g.n}</h3><div class="small muted">${g.d}</div><div style="margin-top:auto"><span class="chip">${g.p}</span></div></div>`).join('')}</div>
     <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Salas abertas</h3><span class="small muted">atualiza ao vivo</span></div><div class="rooms" id="rooms" style="margin-top:10px"></div></div>`;
   S.socket.emit('game:list', null, drawRooms);
@@ -616,7 +616,7 @@ function drawRoom() {
   else if (r.phase === 'clue') top = me && me.role === 'spy' && me.team === r.turn ? `Sua vez de dar a dica, mestre-espião` : `Aguardando a dica do time ${T[r.turn]}…`;
   else top = `<span class="cs-clue">${esc(r.clue.word)} · ${r.clue.count}</span><span class="small muted">${me && me.team === r.turn && me.role === 'agent' ? 'Clique nas cartas!' : `Time ${T[r.turn]} chutando`} · ${r.guessesLeft >= 25 ? '∞' : r.guessesLeft} chute(s)</span>`;
   const spyView = me && me.role === 'spy';
-  main.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><a href="#/jogos" class="btn ghost sm">← Jog'AI</a><b>${esc(r.name)}</b>${share}</div>
+  main.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a><b>${esc(r.name)}</b>${share}</div>
     <div class="cs-top">${top}</div>
     <div class="cs">${team('A')}
       <div>${r.board.length ? `<div class="cs-board">${r.board.map((c, i) => `<div class="cs-card ${c.revealed ? 'rev ' + c.type : spyView && c.type ? 'hint-' + c.type : ''}" ${!c.revealed ? `data-act="cs-guess" data-i="${i}"` : ''} title="${c.by ? 'revelada por ' + esc(c.by) : ''}"><span>${esc(c.word)}</span></div>`).join('')}</div>` : `<div class="card empty">🕵️ O tabuleiro aparece quando a partida começar.<br><br><button class="btn pri" data-act="cs-start">Iniciar partida</button></div>`}
@@ -633,7 +633,7 @@ function drawVelha(main, r, share) {
   const mySeat = ['X', 'O'].find(s => r.seats[s] && r.seats[s].id === S.me.id);
   const seat = s => r.seats[s] ? `<b>${esc(r.seats[s].name)}</b>` : `<button class="btn sm" data-act="v-sit" data-s="${s}">Sentar como ${s}</button>`;
   const status = r.winner ? (r.winner === 'draw' ? 'Deu velha! 🤝' : `🏆 ${esc(r.seats[r.winner].name)} venceu!`) : !r.seats.X || !r.seats.O ? 'Aguardando jogadores…' : `Vez de ${esc(r.seats[r.turn].name)} (${r.turn})${mySeat === r.turn ? ' — é você!' : ''}`;
-  main.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><a href="#/jogos" class="btn ghost sm">← Jog'AI</a><b>${esc(r.name)}</b>${share}</div>
+  main.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a><b>${esc(r.name)}</b>${share}</div>
     <div class="row" style="justify-content:center;gap:24px;margin:16px 0"><span style="color:var(--ac);font-weight:800;font-size:22px">X</span> ${seat('X')} <span class="muted">vs</span> ${seat('O')} <span style="font-weight:800;font-size:22px">O</span></div>
     <div class="cs-top">${status}</div>
     <div class="velha">${r.board.map((v, i) => `<button class="${v || ''} ${r.line && r.line.includes(i) ? 'win' : ''}" data-act="v-move" data-i="${i}">${v || ''}</button>`).join('')}</div>
@@ -642,18 +642,18 @@ function drawVelha(main, r, share) {
 function viewQuem(main) {
   const others = Object.values(S.users).filter(u => u.id !== S.me.id);
   const pool = others.filter(u => avSrc(u) || (u.funFacts && u.funFacts.length));
-  if (others.length < 2 || !pool.length) { main.innerHTML = `<a href="#/jogos" class="btn ghost sm">← Jog'AI</a><div class="empty card" style="margin-top:12px">🧑‍🤝‍🧑 Precisamos de mais colegas com foto ou "3 fatos sobre mim" preenchidos para este jogo. Convide o time!</div>`; return; }
+  if (others.length < 2 || !pool.length) { main.innerHTML = `<a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a><div class="empty card" style="margin-top:12px">🧑‍🤝‍🧑 Precisamos de mais colegas com foto ou "3 fatos sobre mim" preenchidos para este jogo. Convide o time!</div>`; return; }
   let round = 0, score = 0; const total = Math.min(10, pool.length * 2);
   const next = () => {
     if (round >= total) {
       api('/api/games/quem', { body: { score: Math.round(score / total * 10) } }).then(refreshMe);
-      main.innerHTML = `<a href="#/jogos" class="btn ghost sm">← Jog'AI</a><div class="card center" style="margin-top:12px;padding:40px"><div class="eyebrow">Resultado</div><div style="font-size:64px;font-weight:800;color:var(--ac)">${score}/${total}</div><p>${score === total ? 'Você conhece todo mundo! 🏆' : score > total / 2 ? 'Mandou bem! Mais um pouco e decora a colmeia inteira.' : 'Bora mandar uns scraps e conhecer melhor o time 😉'}</p><button class="btn pri" id="q-again">Jogar de novo</button></div>`;
+      main.innerHTML = `<a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a><div class="card center" style="margin-top:12px;padding:40px"><div class="eyebrow">Resultado</div><div style="font-size:64px;font-weight:800;color:var(--ac)">${score}/${total}</div><p>${score === total ? 'Você conhece todo mundo! 🏆' : score > total / 2 ? 'Mandou bem! Mais um pouco e decora a colmeia inteira.' : 'Bora mandar uns scraps e conhecer melhor o time 😉'}</p><button class="btn pri" id="q-again">Jogar de novo</button></div>`;
       $('#q-again').onclick = () => viewQuem(main); return;
     }
     const target = pool[Math.floor(Math.random() * pool.length)];
     const usePhoto = avSrc(target) && (!target.funFacts.length || Math.random() < 0.6);
     const opts = [target, ...others.filter(u => u.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
-    main.innerHTML = `<div class="row" style="justify-content:space-between"><a href="#/jogos" class="btn ghost sm">← Jog'AI</a><span class="chip">Rodada ${round + 1}/${total} · ${score} acertos</span></div>
+    main.innerHTML = `<div class="row" style="justify-content:space-between"><a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a><span class="chip">Rodada ${round + 1}/${total} · ${score} acertos</span></div>
       <div class="card center" style="margin-top:12px"><div class="eyebrow">Quem é quem?</div>
       ${usePhoto ? `<img src="${esc(avSrc(target))}" style="width:220px;height:220px;object-fit:cover;border-radius:16px;margin:16px auto">` : `<div style="font-size:22px;font-weight:700;margin:28px 10px">“${esc(target.funFacts[Math.floor(Math.random() * target.funFacts.length)])}”</div>`}
       <div class="quiz-opts">${opts.map(o => `<button data-id="${o.id}">${esc(o.name)}</button>`).join('')}</div></div>`;
@@ -667,7 +667,7 @@ function viewQuem(main) {
 }
 async function viewTruths(main) {
   const list = await api('/api/truths');
-  main.innerHTML = `<div class="row" style="justify-content:space-between"><a href="#/jogos" class="btn ghost sm">← Jog'AI</a></div>
+  main.innerHTML = `<div class="row" style="justify-content:space-between"><a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a></div>
     <div class="page-h" style="margin-top:8px"><div><div class="eyebrow">Jogo assíncrono</div><h1>🤥 Duas Verdades e Uma Mentira</h1></div></div>
     <div class="card"><h3>Crie o seu</h3><form id="tr-f" class="col">${[0, 1, 2].map(i => `<label class="row"><input type="radio" name="lie" value="${i}" style="width:auto" ${i === 2 ? 'checked' : ''}><input name="s${i}" placeholder="Frase ${i + 1}" class="grow"></label>`).join('')}<div class="row" style="justify-content:space-between"><span class="small muted">Marque a bolinha da frase que é <b>mentira</b>.</span><button class="btn pri">Publicar</button></div></form></div>
     <div class="col" style="margin-top:14px">${list.map(t => `<div class="card"><div class="row">${av(t.author, 36, false)}<div class="grow"><b>${t.author ? esc(t.author.name) : ''}</b><div class="small muted">${ago(t.createdAt)} · ${t.total} voto(s)</div></div></div>
@@ -678,7 +678,7 @@ async function viewTruths(main) {
 // ---------- Ranking ----------
 async function viewRanking(main) {
   const lb = await api('/api/leaderboard'); const m = S.me;
-  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Disput'AI</div><h1>Ranking da colmeia</h1></div><span class="chip ac">Você: Nv ${m.level} · ${m.xp} XP</span></div>
+  main.innerHTML = `<div class="page-h"><div><div class="eyebrow">Ranking</div><h1>Ranking da colmeia</h1></div><span class="chip ac">Você: Nv ${m.level} · ${m.xp} XP</span></div>
     <div class="card"><h3>🎯 Missões da semana</h3><div class="small muted" style="margin-top:-6px;margin-bottom:6px">Renovam toda segunda-feira. Cada missão foi pensada para você interagir com alguém novo.</div>${m.missions.map(x => `<div class="mission ${x.done ? 'done' : ''}"><div class="row"><span class="lbl grow">${x.done ? '✅' : '⬜'} ${esc(x.label)}</span><span class="chip">+${x.xp} XP</span><span class="mono small muted">${x.progress}/${x.goal}</span></div><div class="xpbar"><b style="width:${x.progress / x.goal * 100}%"></b></div></div>`).join('')}</div>
     <div class="row" style="align-items:flex-start;margin-top:14px;gap:14px;flex-wrap:wrap">
       <div class="card grow" style="min-width:300px"><h3>🏆 Top XP</h3>${lb.allTime.map((u, i) => `<a class="lb-row ${i < 3 ? 'top' : ''}" href="#/perfil/${u.id}"><span class="lb-pos">${i + 1}</span>${av(u, 34)}<div class="grow"><b>${esc(u.name)}</b><div class="small muted">Nv ${u.level} · ${esc(u.title)}</div></div><span class="mono">${u.xp} XP</span></a>`).join('')}</div>
@@ -700,6 +700,7 @@ function notifsModal() {
 // ---------- ações (delegação) ----------
 const ACTIONS = {
   'nav-toggle': () => $('.shell').classList.toggle('nav-open'),
+  'change-pass': () => changePassword(false),
   logout: async () => { if (!confirm('Sair da sua conta?')) return; await api('/api/auth/logout', { body: {} }).catch(() => {}); if (S.socket) { S.socket.disconnect(); S.socket = null; } S.me = null; location.hash = '#/login'; },
   notifs: notifsModal,
   'open-dm': t => openDM(t.dataset.id),
@@ -833,6 +834,7 @@ async function doBoot() {
   if (typeof refreshNotices === 'function') refreshNotices();
   if (location.hash.startsWith('#/login')) location.hash = '#/';
   router(); renderRail();
+  if (S.me.mustChangePass && typeof changePassword === 'function') changePassword(true);
 }
 window.addEventListener('hashchange', router);
 boot();

@@ -1,8 +1,8 @@
-// Jog'AI (cliente): Truco, Última Carta e Tabuleir'AI. Usa act(), S.roomState, modal(), toast() e esc() do app.js.
+// Sala de Jogos (cliente): Truco, Última Carta e Tabuleiro. Usa act(), S.roomState, modal(), toast() e esc() do app.js.
 GAMES.push(
   { k: 'truco', ic: '🃏', n: 'Truco', d: 'Truco paulista com vira e manilha. Em dupla (4) ou mano a mano (2). Peça truco, aumente para seis, nove, doze… ou corra. Quem fizer 12 pontos vence.', p: '2 ou 4 jogadores · tempo real' },
   { k: 'ultima', ic: '🎴', n: 'Última Carta', d: 'Descarte combinando cor ou número. Tem bloqueio, inverter, +2, coringa e +4. Com uma carta na mão, grite "Última!" ou os outros te pegam.', p: '2 a 8 jogadores · tempo real' },
-  { k: 'tabuleiro', ic: '🎲', n: "Tabuleir'AI", d: 'Ande pelo tabuleiro e acerte perguntas de conhecimentos gerais para comprar lugares. Quem cai na casa do outro paga aluguel, e acertar a pergunta corta o aluguel pela metade.', p: '2 a 6 jogadores · tempo real' }
+  { k: 'tabuleiro', ic: '🎲', n: "Tabuleiro", d: 'Ande pelo tabuleiro e acerte perguntas de conhecimentos gerais para comprar lugares. Quem cai na casa do outro paga aluguel, e acertar a pergunta corta o aluguel pela metade.', p: '2 a 6 jogadores · tempo real' }
 );
 const G_META = Object.fromEntries(GAMES.map(g => [g.k, g]));
 G_META.codigo = G_META.codigo || { ic: '🕵️', n: 'Código Secreto' }; G_META.velha = G_META.velha || { ic: '⭕', n: 'Jogo da Velha' };
@@ -35,7 +35,7 @@ drawRoom = function () {
 const mySeat = r => r.seats.findIndex(s => s.id === S.me.id);
 function tableHead(r, extra = '') {
   const g = G_META[r.kind];
-  return `<div class="g-head"><a href="#/jogos" class="btn ghost sm">← Jog'AI</a><b class="grow g-title">${g.ic} ${esc(r.name)}</b>${extra}<button class="btn ghost sm" data-act="copy-room" title="Copiar link da sala">🔗 <span class="hide-xs">Convidar</span></button></div>`;
+  return `<div class="g-head"><a href="#/jogos" class="btn ghost sm">← Sala de Jogos</a><b class="grow g-title">${g.ic} ${esc(r.name)}</b>${extra}<button class="btn ghost sm" data-act="copy-room" title="Copiar link da sala">🔗 <span class="hide-xs">Convidar</span></button></div>`;
 }
 function lobby(r, note) {
   const me = mySeat(r); const g = G_META[r.kind];
@@ -125,7 +125,7 @@ ACTIONS['uc-play'] = t => {
   });
 };
 
-// ---------- Tabuleir'AI ----------
+// ---------- Tabuleiro ----------
 // 24 casas num anel 7×7: 0 no canto inferior direito, anda para a esquerda, sobe, vai para a direita e desce.
 function cellRC(i) {
   if (i <= 6) return [7, 7 - i];

@@ -1,4 +1,4 @@
-// Jogos de mesa em tempo real: Truco (paulista), Última Carta (descarte por cor/número) e Tabuleir'AI (compra de casas + perguntas).
+// Jogos de mesa em tempo real: Truco (paulista), Última Carta (descarte por cor/número) e Tabuleiro (compra de casas + perguntas).
 // Interface comum: create(name, hostId) · act(room, uid, uname, action) -> erro|null · view(room, uid) · summary(room)
 const rid = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -216,7 +216,7 @@ const ultima = {
 };
 
 // =====================================================================
-// TABULEIR'AI — 2 a 6 jogadores. Ande pelo tabuleiro, acerte perguntas para comprar casas e pagar menos aluguel.
+// TABULEIRO — 2 a 6 jogadores. Ande pelo tabuleiro, acerte perguntas para comprar casas e pagar menos aluguel.
 // =====================================================================
 const CATS = ['Geografia', 'História', 'Ciência', 'Esportes', 'Cinema e TV', 'Tecnologia', 'Música', 'Comida e Bebida'];
 const Q = {
@@ -402,7 +402,7 @@ function bAnswer(r, chosen) {
   return bNextTurn(r);
 }
 const tabuleiro = {
-  title: "Tabuleir'AI", icon: '🎲',
+  title: "Tabuleiro", icon: '🎲',
   create: (name, hostId) => base('tabuleiro', name, hostId, 2, 6),
   start(r) {
     r.b = { players: {}, owner: {}, turn: 0, round: 1, phase: 'roll', dice: null, q: null, lastQ: null, offer: null, used: {} };

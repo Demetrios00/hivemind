@@ -40,7 +40,7 @@ const MISSIONS = [
   { id: 'scrap', label: 'Deixe 3 scraps no perfil de colegas', action: 'scrap', goal: 3, xp: 30 },
   { id: 'kudos', label: 'Dê 2 Valeus para quem te ajudou', action: 'kudos', goal: 2, xp: 30 },
   { id: 'dm_new', label: 'Converse por DM com 3 pessoas diferentes', action: 'dm_new', goal: 3, xp: 30 },
-  { id: 'game', label: "Jogue 2 partidas no Jog'AI", action: 'game_play', goal: 2, xp: 25 },
+  { id: 'game', label: "Jogue 2 partidas no Sala de Jogos", action: 'game_play', goal: 2, xp: 25 },
   { id: 'comment', label: 'Comente em 5 posts da timeline', action: 'comment', goal: 5, xp: 20 },
   { id: 'answer', label: 'Responda 1 pergunta anônima', action: 'answer', goal: 1, xp: 20 }
 ];
@@ -125,11 +125,14 @@ function broadcastPresence(u) { io.emit('presence', pub(u)); }
 
 // ---------- Auth ----------
 function setSession(res, u) {
-  const token = jwt.sign({ uid: u.id }, JWT_SECRET, { expiresIn: '60d' });
+  const token = jwt.sign({ uid: u.id, pv: u.passVer || 0 }, JWT_SECRET, { expiresIn: '60d' });
   res.cookie('hm_token', token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 60 * 864e5 });
 }
 function userFromToken(token) {
-  try { const { uid } = jwt.verify(token, JWT_SECRET); return db.get('users', uid) || null; } catch { return null; }
+  try {
+    const { uid, pv } = jwt.verify(token, JWT_SECRET); const u = db.get('users', uid);
+    return u && (pv || 0) === (u.passVer || 0) ? u : null; // senha redefinida derruba as sessões antigas
+  } catch { return null; }
 }
 function auth(req, res, next) {
   const c = cookie.parse(req.headers.cookie || '');
@@ -166,6 +169,30 @@ app.post('/api/auth/login', async (req, res) => {
   dailyLogin(u); setSession(res, u); res.json({ ok: true });
 });
 app.post('/api/auth/logout', (req, res) => { res.clearCookie('hm_token'); res.json({ ok: true }); });
+
+// Senhas: ninguém (nem admin) consegue ver uma senha, porque só o hash bcrypt fica salvo.
+// O admin gera uma senha temporária; a pessoa é obrigada a trocá-la no próximo acesso.
+function tempPassword() {
+  const A = 'abcdefghjkmnpqrstuvwxyz23456789'; const b = crypto.randomBytes(10);
+  return Array.from(b, x => A[x % A.length]).join('').replace(/^(.{5})/, '$1-');
+}
+app.post('/api/users/:id/reset-password', auth, async (req, res) => {
+  if (!req.user.admin) return res.status(403).json({ error: 'Apenas administradores.' });
+  const u = db.get('users', req.params.id); if (!u) return res.status(404).end();
+  const temp = tempPassword();
+  u.passHash = await bcrypt.hash(temp, 10); u.mustChangePass = true; u.passVer = (u.passVer || 0) + 1;
+  db.save('users', u);
+  notify(u, { type: 'admin', text: `🔑 ${req.user.name} redefiniu sua senha.` });
+  if (u.id === req.user.id) setSession(res, u);
+  res.json({ ok: true, temp, email: u.email });
+});
+app.post('/api/me/password', auth, async (req, res) => {
+  const u = req.user; const next = String(req.body.next || '');
+  if (next.length < 6) return res.status(400).json({ error: 'A nova senha precisa de 6+ caracteres.' });
+  if (u.passHash && !u.mustChangePass && !(await bcrypt.compare(String(req.body.current || ''), u.passHash))) return res.status(400).json({ error: 'A senha atual está incorreta.' });
+  u.passHash = await bcrypt.hash(next, 10); u.mustChangePass = false; u.passVer = (u.passVer || 0) + 1;
+  db.save('users', u); setSession(res, u); res.json({ ok: true });
+});
 
 // OAuth (Google / Microsoft) — ativo quando as variáveis de ambiente existem
 const OAUTH = {
@@ -230,7 +257,7 @@ app.get('/media/:id', async (req, res) => {
 function meView(u) {
   const w = u.week && u.week.key === weekKey() ? u.week : { counts: {}, done: [] };
   return {
-    ...pub(u), email: u.email, provider: u.provider, onboarded: !!u.onboarded, statusPref: u.status || 'online',
+    ...pub(u), email: u.email, provider: u.provider, mustChangePass: !!u.mustChangePass, hasPass: !!u.passHash, onboarded: !!u.onboarded, statusPref: u.status || 'online',
     notifs: u.notifs || [], streak: u.streak || 0, stats: u.stats || {},
     missions: MISSIONS.map(m => ({ ...m, progress: Math.min(m.goal, w.counts[m.action] || 0), done: (w.done || []).includes(m.id) })),
     visitors: (u.visitors || []).slice(0, 12).map(v => ({ at: v.at, user: pub(db.get('users', v.id)) })).filter(v => v.user)
@@ -610,7 +637,7 @@ function tableXP(r, prevPhase, type) {
   if (type === 'start' && prevPhase !== 'play') r.seats.forEach(s => { const p = db.get('users', s.id); p && award(p, 'game_play'); });
   if (r.phase === 'over' && prevPhase !== 'over') r.winnerIds.forEach(w => { const p = db.get('users', w); p && award(p, 'game_win', { stat: 'win_' + r.kind }); });
 }
-// Prazos dos jogos (pergunta do Tabuleir'AI, rodadas do Stop): o servidor avança sozinho quando o tempo acaba.
+// Prazos dos jogos (pergunta do Tabuleiro, rodadas do Stop): o servidor avança sozinho quando o tempo acaba.
 const gTimers = new Map();
 function armTimer(r) {
   clearTimeout(gTimers.get(r.id)); gTimers.delete(r.id);

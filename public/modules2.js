@@ -5,7 +5,7 @@ const FB = { status: '', type: '', mine: false, sort: 'votes', open: null };
 
 async function viewFeedback(main) {
   main.innerHTML = `
-    <div class="page-h"><div><div class="eyebrow">Me Cont'AI</div><h1>Como melhorar o Xêg'AI?</h1></div><a class="btn" href="/roadmap" target="_blank">🗺️ Ver roadmap</a></div>
+    <div class="page-h"><div><div class="eyebrow">Feedback</div><h1>Como melhorar o Xêg'AI?</h1></div><a class="btn" href="/roadmap" target="_blank">🗺️ Ver roadmap</a></div>
     <div class="card" style="margin-bottom:14px">
       <form id="fb-f" class="col" style="gap:10px">
         <div class="row wrap"><select name="type" style="width:auto">${Object.entries(FB_TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
